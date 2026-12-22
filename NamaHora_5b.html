@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>NāmaHora</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='white' stroke='%232f3644' stroke-width='5'/%3E%3Ctext x='32' y='43' font-size='28' font-weight='700' text-anchor='middle' fill='%232f3644'%3E%E0%A4%A8%E0%A4%BE%E0%A4%82%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f7fb; --card:#fff; --ink:#1c222e; --mut:#6b7280; --mut2:#99a0ac;
+  --line:#e7e9f0; --line2:#f0f1f6; --hair:#d6dae3;
+  /* colour carries exactly three meanings — nothing decorative */
+  --lag:#3457d5; --lag-bg:#edf1ff;              /* blue  = Lagna (current ascendant) */
+  --hit:#17935a; --hit-bg:#e6f5ed; --hit-line:#bce3cf;  /* green = aligned (Lagna on target) */
+  --pot:#b7791f; --pot-bg:#fdf3dd; --pot-line:#f0d9a4;   /* amber = 1L link (Asc lord sits in target) */
+  --rlx:#6b52c9; --rlx-bg:#f0ecfc; --rlx-line:#d6cdf5;   /* violet = relaxed link (other Asc / trine planet) */
+  --bad:#c4423a; --bad-bg:#fdecea;
+  --tgt:#39414f;                                 /* ink ring = the target rāśi (goal) */
+  /* muted planet inks (graha identity, not decoration) */
+  --pSu:#9a7016;--pMo:#2a7f93;--pMa:#b24a3f;--pMe:#4a7a2c;--pJu:#a66324;--pVe:#a24069;--pSa:#7a6224;--pRa:#5f6671;--pKe:#8a3b82;--pLa:#3457d5;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:12.5px;line-height:1.45;
+  padding:10px;padding-top:calc(10px + env(safe-area-inset-top,0px));-webkit-font-smoothing:antialiased}
+.app{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+
+/* top bar */
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.logo{font-size:16px;font-weight:700;letter-spacing:-.2px}.logo .mk{color:var(--lag);margin-right:4px}
+.logo small{font-size:10px;font-weight:500;color:var(--mut);margin-left:7px}
+.sp{flex:1}
+.btn{font:inherit;font-size:11.5px;font-weight:600;border:1px solid var(--line);border-radius:8px;padding:6px 11px;background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{background:#f1f2fa;border-color:var(--hair)}
+.btn.pri{background:var(--lag);border-color:var(--lag);color:#fff}.btn.pri:hover{filter:brightness(.94)}
+.btn.sm{padding:4px 9px;font-size:11px}
+.btn.gho{border-color:transparent;background:transparent;color:var(--mut);padding:4px 7px}.btn.gho:hover{background:#eceef6;color:var(--ink)}
+
+/* strips */
+.strip{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 11px}
+.strip .k{font-size:9px;font-weight:700;letter-spacing:.3px;color:var(--mut2);text-transform:uppercase}
+.strip b{font-weight:700}.strip .dot{color:var(--hair);margin:0 1px}
+.timeflip .was{color:var(--mut2);text-decoration:line-through;text-decoration-color:var(--hair)}
+.timeflip .arw{color:var(--mut2);margin:0 3px}.timeflip .now{color:var(--lag);font-weight:700}
+
+/* names */
+.namein{font:inherit;font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:7px;padding:4px 9px;min-width:120px}
+.nchips{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.nchip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:3px 5px 3px 10px;background:#fff;cursor:pointer;color:var(--ink)}
+.nchip:hover{border-color:var(--hair)}
+.nchip.on{border-color:var(--lag);box-shadow:inset 0 0 0 1px var(--lag);color:var(--lag)}
+.nchip .r{font-size:10.5px;font-weight:700;color:var(--mut)}
+.nchip.on .r{color:var(--lag)}
+.nchip .xx{border:0;background:none;color:var(--mut2);cursor:pointer;font-size:12px;line-height:1;padding:0 2px;border-radius:50%}
+.nchip .xx:hover{color:var(--ink)}
+.nhint{font-size:11px;color:var(--mut2)}
+
+/* grid */
+.grid{display:grid;grid-template-columns:360px minmax(0,1fr);gap:10px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:10px}
+.left{position:sticky;top:10px}
+@media(max-width:860px){.left{position:static}}
+
+/* division pills */
+.divrow{display:flex;gap:3px;flex-wrap:wrap;align-items:center;margin-bottom:9px}
+.dp{font:inherit;font-size:10.5px;font-weight:700;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--mut);padding:3px 7px;cursor:pointer}
+.dp:hover{background:#f1f2fa}
+.dp.on{background:var(--lag);border-color:var(--lag);color:#fff}
+.dp.key{color:var(--ink)}
+.dvsep{width:1px;align-self:stretch;background:var(--line);margin:1px 3px}
+
+/* chart */
+.cwrap{position:relative;width:100%;max-width:338px;margin:0 auto;aspect-ratio:1/1}
+.sgrid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr)}
+.cell{border:1px solid var(--line2);position:relative;padding:13px 2px 2px;min-width:0;overflow:hidden}
+.cell .rl{position:absolute;top:1px;left:4px;font-size:8px;font-weight:700;color:var(--mut2)}
+.sgrid.nolabel .rl{display:none}
+.cell.tgt{outline:1.5px dashed var(--tgt);outline-offset:-3px}
+.cell.tgt .rl{color:var(--tgt)}
+.cell.lag{box-shadow:inset 0 0 0 2px var(--lag)}
+.cell.lag .ar{position:absolute;top:1px;right:4px;font-size:8px;font-weight:700;color:var(--lag)}
+.cell.hit{background:var(--hit-bg);box-shadow:inset 0 0 0 2px var(--hit);outline:none}
+.cell.hit .ar,.cell.hit .rl{color:var(--hit)}
+.cell.pot{background:var(--pot-bg);box-shadow:inset 0 0 0 2px var(--pot);outline:none}.cell.pot .rl{color:var(--pot)}
+.cell.rx{background:var(--rlx-bg);box-shadow:inset 0 0 0 2px var(--rlx);outline:none}.cell.rx .rl{color:var(--rlx)}
+.gchips{display:flex;flex-wrap:wrap;gap:1px 2px;align-content:flex-start;justify-content:center}
+.gc{display:inline-flex;align-items:baseline;font-weight:700;font-size:12px;cursor:default}
+.gc sup{font-size:7.5px;font-weight:600;color:var(--mut2);margin-left:1px}
+.gc.pSu{color:var(--pSu)}.gc.pMo{color:var(--pMo)}.gc.pMa{color:var(--pMa)}.gc.pMe{color:var(--pMe)}.gc.pJu{color:var(--pJu)}.gc.pVe{color:var(--pVe)}.gc.pSa{color:var(--pSa)}.gc.pRa{color:var(--pRa)}.gc.pKe{color:var(--pKe)}.gc.pLa{color:var(--pLa)}
+.gc.rtx{opacity:.7}
+.ctr{grid-column:2/4;grid-row:2/4;border:1px solid var(--line2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:4px}
+.ctr .cd{font-size:13px;font-weight:700}.ctr .cs{font-size:10px;color:var(--mut)}
+.ctr .cn{font-size:9px;color:var(--mut2);margin-top:2px}.ctr .cn b{color:var(--tgt)}
+.ctr .csync{display:flex;gap:3px;margin-top:4px}
+.ctr .sdot{font-size:8px;font-weight:700;color:var(--mut2);border:1px solid var(--line);border-radius:4px;padding:0 3px;line-height:1.5}
+.ctr .sdot.on{color:#fff;background:var(--hit);border-color:var(--hit)}
+.ctr .cwin{font-size:10px;font-weight:700;color:var(--hit);margin-top:3px}
+.gc sup{vertical-align:super}
+.cell .ar sup{font-size:7px;margin-left:1px;vertical-align:super}
+.cell .rn{position:absolute;bottom:1px;right:4px;font-size:8px;font-weight:700;color:var(--mut2);cursor:help;padding:0 2px}
+.cell .rn:hover{color:var(--ink)}
+.cfoot{margin-top:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{font:inherit;font-size:10.5px;font-weight:700;border:0;background:#fff;color:var(--mut);padding:4px 9px;cursor:pointer}
+.seg button.on{background:var(--lag);color:#fff}
+.seg.nudge button{min-width:26px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:9px;font-size:10px;color:var(--mut)}
+.legend i{font-style:normal;display:inline-flex;align-items:center;gap:4px}
+.legend .sw{width:11px;height:11px;border-radius:3px;display:inline-block}
+.sw.lag{box-shadow:inset 0 0 0 2px var(--lag)}
+.sw.tgt{outline:1.5px dashed var(--tgt);outline-offset:-2px}
+.sw.hit{background:var(--hit-bg);box-shadow:inset 0 0 0 2px var(--hit)}
+.sw.pot{background:var(--pot-bg);box-shadow:inset 0 0 0 2px var(--pot)}
+.sw.rx{background:var(--rlx-bg);box-shadow:inset 0 0 0 2px var(--rlx)}
+.cinfo{margin-top:9px;font-size:11px;border-top:1px solid var(--line2);padding-top:7px;line-height:1.6;min-height:30px;color:var(--mut)}
+.cinfo .nm{font-weight:700;margin-right:4px}
+.cinfo .nm.pSu{color:var(--pSu)}.cinfo .nm.pMo{color:var(--pMo)}.cinfo .nm.pMa{color:var(--pMa)}.cinfo .nm.pMe{color:var(--pMe)}.cinfo .nm.pJu{color:var(--pJu)}.cinfo .nm.pVe{color:var(--pVe)}.cinfo .nm.pSa{color:var(--pSa)}.cinfo .nm.pRa{color:var(--pRa)}.cinfo .nm.pKe{color:var(--pKe)}.cinfo .nm.pLa{color:var(--pLa)}
+.cinfo b{color:var(--ink)}
+#ptip{position:fixed;z-index:2000;max-width:285px;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 10px 30px rgba(20,24,30,.18);padding:9px 11px;font-size:11.5px;display:none;pointer-events:none;line-height:1.35}
+#ptip .thd{font-weight:700;font-size:13px;margin-bottom:4px}
+#ptip .trow{display:flex;gap:8px;padding:2px 0}
+#ptip .trow .k{color:var(--mut2);flex:0 0 74px;font-size:10.5px}
+#ptip .trow .v{flex:1;color:var(--ink)}
+#ptip .sep{border-top:1px solid var(--line2);margin:4px 0}
+#ptip .mu{color:var(--mut2)}
+
+/* tabs */
+.tabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.tab{font:inherit;font-size:11.5px;font-weight:700;border:1px solid var(--line);border-radius:8px;background:#f1f2f7;color:var(--mut);padding:6px 13px;cursor:pointer}
+.tab.on{background:var(--lag);border-color:var(--lag);color:#fff;box-shadow:none}
+
+/* tables */
+.tbl{width:100%;border-collapse:collapse;font-size:11.5px}
+.tbl th{text-align:left;color:var(--mut2);font-size:8.5px;text-transform:uppercase;letter-spacing:.3px;padding:5px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:5px 7px;border-bottom:1px solid var(--line2);white-space:nowrap}
+.tbl tbody tr:hover td{background:#fafbff}
+.tbl .gl{font-weight:700}
+.tbl .gl.pSu{color:var(--pSu)}.tbl .gl.pMo{color:var(--pMo)}.tbl .gl.pMa{color:var(--pMa)}.tbl .gl.pMe{color:var(--pMe)}.tbl .gl.pJu{color:var(--pJu)}.tbl .gl.pVe{color:var(--pVe)}.tbl .gl.pSa{color:var(--pSa)}.tbl .gl.pRa{color:var(--pRa)}.tbl .gl.pKe{color:var(--pKe)}.tbl .gl.pLa{color:var(--pLa)}
+.tbl td.tgt{outline:1.5px dashed var(--tgt);outline-offset:-3px;font-weight:700}
+.crad{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mut);cursor:pointer}
+.cmeth{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.note{font-size:10.5px;color:var(--mut);line-height:1.55}
+.empty{text-align:center;color:var(--mut2);padding:24px 10px;font-size:12px}
+
+/* BTR tab */
+.btrhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+.btrhead .tg{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px}
+.btrhead .tg .ring{width:14px;height:14px;border-radius:4px;outline:1.5px dashed var(--tgt);outline-offset:-2px}
+.btrhead .der{margin-left:auto;font-size:10px;color:var(--mut)}
+.verdict{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;padding:8px 11px;margin-bottom:9px}
+.verdict.aligned{background:var(--hit-bg);border-color:var(--hit-line)}
+.verdict .vk{font-size:9px;font-weight:700;letter-spacing:.3px;color:var(--mut2);text-transform:uppercase}
+.verdict .win{font-weight:700;font-size:14px}.verdict.aligned .win{color:var(--hit)}
+.verdict .sub{color:var(--mut);font-size:11px}
+.verdict.mixed{background:var(--pot-bg);border-color:var(--pot-line)}.verdict.mixed .win{color:var(--pot)}
+.verdict.rlx{background:var(--rlx-bg);border-color:var(--rlx-line)}.verdict.rlx .win{color:var(--rlx)}
+.verdict.warn{background:#fafafc}.verdict.warn .win{color:var(--mut)}
+.snaps .snap.pot{border-color:var(--pot-line);background:var(--pot-bg);color:var(--pot)}
+.snaps .snap.rx{border-color:var(--rlx-line);background:var(--rlx-bg);color:var(--rlx)}
+.rulebar{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-bottom:8px}
+.npick{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;margin-bottom:9px}
+.npick .k,.nsec .k{font-size:9px;font-weight:700;letter-spacing:.3px;color:var(--mut2);text-transform:uppercase}
+.npk{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:5px 10px;cursor:pointer;color:var(--ink)}
+.npk.top{border-color:var(--hit-line);background:var(--hit-bg)}
+.gr{display:inline-block;font-weight:700;font-size:10.5px;border-radius:6px;padding:0 7px;border:1px solid var(--line)}
+.gr.A,.gr.B{color:var(--hit);background:var(--hit-bg);border-color:var(--hit-line)}
+.gr.C{color:var(--lag);background:var(--lag-bg);border-color:#cdd8fb}
+.gr.D{color:var(--bad);background:var(--bad-bg);border-color:#f0c7c3}
+.nsbar{display:inline-block;vertical-align:middle;width:64px;height:6px;border-radius:3px;background:var(--line2);overflow:hidden;margin-right:6px}
+.nsbar i{display:block;height:100%;background:var(--lag)}.nsbar.A i,.nsbar.B i{background:var(--hit)}.nsbar.D i{background:var(--bad)}
+.ok{color:var(--hit);font-weight:700}.no{color:var(--bad);font-weight:700}.mu0{color:var(--mut2)}
+.nsec{margin:10px 0 5px}
+.nrow{display:flex;align-items:center;gap:4px 9px;flex-wrap:wrap;padding:6px 9px;border:1px solid var(--line);border-radius:8px;margin-bottom:5px;font-size:12px}
+.nrow .mut{color:var(--mut)}
+.tbl tr.nsel td{background:var(--lag-bg)}.tbl tbody tr.nclk{cursor:pointer}
+.rulebar .k{font-size:9px;font-weight:700;letter-spacing:.3px;color:var(--mut2);text-transform:uppercase}
+.srow{border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:7px}
+.srow.on{border-color:var(--hit-line);background:var(--hit-bg)}
+.srow .top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.srow .sn{font-weight:700;font-size:12.5px}.srow .sx{font-size:10.5px;color:var(--mut)}
+.srow .part{margin-left:auto;font-size:10px;color:var(--mut2)}.srow .part b{color:var(--mut)}
+.srow .line{display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap;margin-top:6px;font-size:11.5px}
+.srow .cur{font-weight:700;border:1px solid var(--line);border-radius:6px;padding:1px 8px}
+.srow.on .cur{color:var(--hit);border-color:var(--hit-line)}
+.srow .lbl{font-size:9px;font-weight:700;letter-spacing:.2px;text-transform:uppercase;color:var(--mut2)}
+.srow .val{font-weight:600}
+.srow .next{color:var(--mut)}
+.srow .snap{font:inherit;font-size:10px;font-weight:700;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--lag);padding:3px 8px;cursor:pointer;margin-left:auto}
+.srow .snap:hover{background:var(--lag-bg)}.srow .snap[disabled]{opacity:.4;cursor:not-allowed;color:var(--mut2)}
+.timebar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px;border-top:1px solid var(--line2);padding-top:9px}
+.timebar .k{font-size:9px;font-weight:700;letter-spacing:.3px;color:var(--mut2);text-transform:uppercase}
+.timebar input{font-family:'IBM Plex Mono',monospace;font-size:12px;width:62px;border:1px solid var(--line);border-radius:7px;padding:4px 7px;text-align:center}
+.step{font:inherit;font-size:10.5px;font-weight:700;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--lag);padding:4px 9px;cursor:pointer}
+.step:hover{background:var(--lag-bg)}
+.timebar .tt{margin-left:auto;font-size:10px;color:var(--mut)}
+.snaps{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.snaps .snap{font:inherit;font-size:10.5px;font-weight:700;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--lag);padding:4px 9px;cursor:pointer}
+.snaps .snap.on{border-color:var(--hit-line);background:var(--hit-bg);color:var(--hit)}
+.snaps .snap[disabled]{opacity:.4;cursor:not-allowed;color:var(--mut2)}
+.gridwrap{overflow:auto;max-height:54vh;border:1px solid var(--line);border-radius:9px;margin-top:9px}
+.btrgrid{border-collapse:collapse;font-size:10.5px;width:100%}
+.btrgrid th{position:sticky;top:0;z-index:1;background:#f4f5f9;color:var(--mut2);font-size:9px;font-weight:700;padding:4px 5px;text-align:center;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap}
+.btrgrid th.key{color:var(--ink)}
+.btrgrid th:first-child{text-align:left;cursor:default;color:var(--mut2)}
+.btrgrid td{padding:3px 5px;text-align:center;border-bottom:1px solid var(--line2);color:var(--ink);white-space:nowrap}
+.btrgrid td.tm{text-align:left;color:var(--mut);font-weight:600}
+.btrgrid td.hit{background:var(--hit-bg);color:var(--hit);font-weight:700}
+.btrgrid tr{cursor:pointer}
+.btrgrid tbody tr:hover td{background:#f4f6fd}
+.btrgrid tbody tr:hover td.hit{background:var(--hit-bg)}
+.btrgrid tr.cur td{background:var(--lag-bg)}
+.btrgrid tr.cur td.hit{background:var(--hit-bg)}
+.btrgrid tr.cur td.tm{box-shadow:inset 2px 0 0 var(--lag);color:var(--lag)}
+.btrgrid tr.orig td.tm::after{content:' •';color:var(--mut2)}
+.btrgrid td.pot{background:var(--pot-bg);color:var(--pot);font-weight:700}
+.btrgrid td.rx{background:var(--rlx-bg);color:var(--rlx);font-weight:700}
+.btrgrid td sup{font-size:7px;margin-left:1px;opacity:.8;font-weight:700}
+.btrgrid tbody tr:hover td.pot,.btrgrid tr.cur td.pot{background:var(--pot-bg)}
+.btrgrid tbody tr:hover td.rx,.btrgrid tr.cur td.rx{background:var(--rlx-bg)}
+.btrgrid tr.out td{opacity:.45}
+.btrgrid td.tm .wk{color:var(--hit);margin-left:3px;font-size:9px}
+
+/* modal */
+.fp{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;padding:4px 0;border-bottom:1px solid var(--line)}.fp .btn{margin-left:auto}.fopt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:11.5px;margin-top:8px}.fopt select{font:inherit;font-size:11px;border:1px solid var(--line);border-radius:7px;padding:3px 6px}
+.brow{display:flex;gap:6px}.brow .binp{flex:1;min-width:0}
+.binp{width:100%;font:inherit;font-size:12px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-top:5px;background:#fff}
+.bres{display:flex;flex-direction:column;gap:3px;margin-top:4px;max-height:150px;overflow:auto}
+.geo{font:inherit;font-size:11.5px;text-align:left;border:1px solid var(--line);border-radius:7px;background:#fff;padding:4px 8px;cursor:pointer}.geo:hover{background:var(--s2,#f1f3f8)}
+.modal{position:fixed;inset:0;background:rgba(20,22,34,.42);display:none;align-items:flex-start;justify-content:center;z-index:100;padding:28px 12px;overflow:auto}
+.modal.open{display:flex}
+.mbox{background:#fff;border-radius:13px;width:100%;max-width:560px;padding:15px}
+.mhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}.mhd b{font-size:14px}
+.x{border:0;background:#eef0f6;border-radius:7px;width:26px;height:26px;cursor:pointer;font-size:14px}
+textarea,.fin{width:100%;font-family:'IBM Plex Mono',monospace;font-size:11.5px;border:1px solid var(--line);border-radius:8px;padding:8px}
+.setg{width:100%;border-collapse:collapse}
+.setg td{padding:7px 4px;border-bottom:1px solid var(--line2);vertical-align:top}
+.setg td:first-child{width:58%}.setg b{font-size:11.5px}
+.setg select,.setg .fin{font:inherit;font-size:11px;border:1px solid var(--line);border-radius:7px;padding:4px 7px;width:100%}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1c222e;color:#fff;font-size:12px;padding:8px 15px;border-radius:9px;opacity:0;transition:opacity .2s;z-index:200;pointer-events:none}
+#toast.on{opacity:.96}
+.help p{margin-bottom:8px}.help b{color:var(--ink)}
+/* ===== JamaHora look: light page, dark-slate controls, banded sign cells, one-screen cockpit ===== */
+:root{--bg:#f3f4f7;--card:#fff;--ink:#1f2530;--mut:#5b6474;--mut2:#9aa3b2;--line:#d9dde6;--line2:#eceef3;--hair:#c9cfdb;--acc:#2f3644;
+  --lag:#1a5fc7;--lag-bg:#e6eefb;--hit:#1b9440;--hit-bg:#e4f5ea;--hit-line:#b9e0c4;--bad:#d2322d;--bad-bg:#fdeceb;
+  --pot:#c77700;--pot-bg:#fff4de;--pot-line:#f2d9a6;--rlx:#7c3aed;--rlx-bg:#f1eafd;--rlx-line:#d9c8fa}
+html,body{height:100%}
+body{height:100vh;overflow:hidden;padding:0;display:flex;flex-direction:column;font-size:13px;background:var(--bg)}
+.app{max-width:none;width:100%;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:0}
+.mono{font-family:inherit;font-variant-numeric:tabular-nums;font-weight:600}
+.topbar{flex:0 0 auto;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;padding:5px 10px;background:#fff;border-bottom:1px solid var(--line)}
+.topbar>*{flex:0 0 auto}.topbar .sp{flex:1 1 auto}
+.logo{font-size:17px;font-weight:800;letter-spacing:.2px;margin-right:4px}.logo .mk{color:var(--hit)}
+.vdiv{display:inline-block;width:1px;height:20px;background:var(--line);margin:0 2px}
+.topbar .tabs{display:inline-flex;margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.topbar .tab{border:0;border-left:1px solid var(--line);border-radius:0;background:#fff;color:var(--mut);padding:5px 12px;font-weight:700;font-size:12px}
+.topbar .tab:first-child{border-left:0}.topbar .tab.on{background:var(--acc);color:#fff}
+.topbar .nchips{flex-wrap:nowrap;max-width:36vw;overflow-x:auto;scrollbar-width:none}
+.topbar .namein{min-width:150px;width:180px;padding:4px 9px}
+#nhint{display:none!important}
+.bestq{font:inherit;font-size:11.5px;border:1px dashed var(--hair);background:#fafbfc;border-radius:999px;padding:3px 10px;cursor:pointer;color:var(--mut);white-space:nowrap}.bestq b{color:var(--ink)}.bestq:hover{border-color:var(--acc)}
+.strip.meta{flex:0 0 auto;border:0;border-bottom:1px solid var(--line);border-radius:0;background:#fafbfc;padding:3px 12px;gap:3px 12px;font-size:11.5px}
+.btn{border-radius:7px;border-color:var(--line)}.btn.pri{background:var(--acc);border-color:var(--acc)}
+.seg button.on,.dp.on{background:var(--acc);border-color:var(--acc)}
+.nchip.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc)}.nchip.on .r{color:var(--acc)}
+.gdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:5px;background:var(--mut2)}.gdot.A,.gdot.B{background:var(--hit)}.gdot.C{background:var(--lag)}.gdot.D{background:var(--bad)}
+/* stage: chart left, one panel right */
+.grid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:clamp(320px,calc(100vh - 255px),540px) minmax(0,1fr);gap:8px;padding:8px;align-items:stretch}
+.left{position:static;min-height:0;display:flex;flex-direction:column}.left>.panel{flex:1;min-height:0;overflow:auto;padding:8px}
+.right{min-height:0;display:flex;flex-direction:column}.right>.panel{flex:1;min-height:0;overflow:auto;padding:10px 12px}
+.panel{border-radius:12px;border-color:var(--line)}
+.divrow{margin-bottom:7px}.dp{padding:2px 6px}
+.cwrap{width:min(100%,calc(100vh - 275px));max-width:none;min-width:240px;margin:0 auto}
+.sgrid{gap:3px;background:var(--line);padding:3px;border-radius:12px}
+.cell{border:0;border-radius:8px;background:#fff;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.cell .sh{display:flex;align-items:center;gap:5px;background:var(--line2);color:#394258;font-weight:800;font-size:11px;padding:1px 6px;flex:0 0 auto}
+.cell .rl,.cell .ar,.cell .rn{position:static}
+.cell .rl{font-size:11px;font-weight:800;color:#394258}
+.cell .ar{font-size:10px;font-weight:800;color:#bcd0ff}
+.cell .rn{margin-left:auto;background:#fff;border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:9.5px;font-weight:800;line-height:1.5;color:var(--ink);cursor:help}
+.cell.lag .sh{background:var(--acc);color:#fff}.cell.lag .rl{color:#fff}.cell.lag{box-shadow:none}
+.cell.tgt{outline:2px dashed var(--tgt);outline-offset:-3px}
+.cell.hit{background:var(--hit-bg);box-shadow:inset 0 0 0 2px var(--hit);outline:none}.cell.hit .sh{background:var(--hit);color:#fff}.cell.hit .rl,.cell.hit .ar{color:#fff}
+.cell.pot{background:var(--pot-bg);box-shadow:inset 0 0 0 2px var(--pot);outline:none}.cell.pot .sh{background:var(--pot);color:#fff}.cell.pot .rl{color:#fff}
+.cell.rx{background:var(--rlx-bg);box-shadow:inset 0 0 0 2px var(--rlx);outline:none}.cell.rx .sh{background:var(--rlx);color:#fff}.cell.rx .rl{color:#fff}
+.sgrid.nolabel .rl{display:none}
+.cell.lag .ar,.cell.hit .ar{position:static;margin:0}.dp.on,.dp.key.on{color:#fff}
+.gchips{flex:1;padding:6px;gap:5px;justify-content:flex-start;align-content:flex-start}
+.gc{font-size:12px;padding:1px 5px;border:1.5px solid currentColor;border-radius:6px;background:#fff}
+.ctr{background:#fff;border:0;border-radius:8px}
+.cfoot{margin-top:7px}.legend{margin-top:6px}.cinfo{margin-top:6px;min-height:0}
+/* Best nāma report */
+.nhead{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-bottom:9px}
+.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.pick{font:inherit;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;cursor:pointer;color:var(--ink)}
+.pick:hover{border-color:var(--acc)}.pick.top{border-color:var(--hit-line);background:var(--hit-bg)}
+.pick .pt,.pick .pt2{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.pick b{font-size:15px}.pick .pr{font-size:10px;font-weight:800;background:var(--acc);color:#fff;border-radius:5px;padding:0 5px}
+.pick .psub{font-size:11px;color:var(--mut)}.pick .pscore{font-size:20px;font-weight:800}.pick .pwhy{font-size:11px;color:var(--mut);line-height:1.5}
+.nsec{margin:11px 0 5px}.nsec .k{font-size:10px;font-weight:800;letter-spacing:.4px;color:var(--mut2);text-transform:uppercase}
+.gr{border-radius:6px;padding:0 7px;font-size:10.5px;font-weight:800;border:1px solid var(--line)}
+.gr.A,.gr.B{color:var(--hit);background:var(--hit-bg);border-color:var(--hit-line)}.gr.C{color:var(--lag);background:var(--lag-bg);border-color:#c9d9f5}.gr.D{color:var(--bad);background:var(--bad-bg);border-color:#f3c4c1}
+.tbl td.strong{font-weight:800}
+@media(max-width:860px){body{height:auto;overflow:auto}.grid{grid-template-columns:1fr}.cwrap{width:100%}.picks{grid-template-columns:1fr}.topbar .nchips{max-width:100%}}
+.sigfoot{position:fixed;right:6px;bottom:2px;z-index:40;font-size:10px;line-height:1.5;color:rgba(90,98,112,.6);background:rgba(255,255,255,.7);padding:0 6px;border-radius:5px;width:max-content}.sigfoot a{color:inherit;text-decoration:none}.sigfoot a:hover{color:var(--acc);text-decoration:underline}
+@media print{.topbar{display:none}.sigfoot{position:static;text-align:right}}
+
+/* ===== v4i: नां logo, must-have pills, alerts ===== */
+.logo{display:inline-flex;align-items:center}
+.logo .mk{display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;border:2px solid var(--acc);border-radius:50%;font-size:12px;font-weight:800;line-height:1;color:var(--acc);margin-right:7px;letter-spacing:-.3px}
+.gates{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:0 0 9px}.gates .k{font-size:10px;font-weight:800;letter-spacing:.4px;color:var(--mut2);text-transform:uppercase;margin-right:4px}
+.gate{font:inherit;font-size:11.5px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 10px;cursor:pointer;color:var(--ink)}
+.gate:hover{border-color:var(--acc)}.gate.must{background:var(--acc);border-color:var(--acc);color:#fff}.gate.skip{color:var(--mut2);text-decoration:line-through;background:#fafbfc}.gate:disabled{cursor:default}
+.alertline{color:var(--bad);font-weight:700}
+/* ===== v4j: simple chart, like Abhaya Hora — plain cells, plain planets, text scales with the chart ===== */
+.cwrap{container-type:inline-size}
+.sgrid{gap:0;padding:0;background:#fff;border:1.5px solid var(--hair);border-radius:6px;overflow:hidden}
+.cell{display:block;border:1px solid var(--line);border-radius:0;padding:0;background:#fff;--pf:clamp(12px,4.1cqw,22px)}
+.cell[data-n="3"],.cell[data-n="4"]{--pf:clamp(11px,3.4cqw,19px)}
+.cell[data-n="5"],.cell[data-n="6"]{--pf:clamp(9px,2.8cqw,16px)}
+.cell[data-n="7"],.cell[data-n="8"]{--pf:clamp(8px,2.3cqw,14px)}
+.cell[data-n="9"],.cell[data-n="10"]{--pf:clamp(7.5px,1.9cqw,12px)}
+.cell .rl,.cell .ar,.cell .rn{position:absolute;margin:0;padding:0;border:0;background:none;font-size:clamp(8px,2.3cqw,12px);font-weight:600;color:var(--mut2);line-height:1}
+.cell .rl{top:3px;left:4px}.cell .ar{top:3px;right:4px;color:var(--lag);font-weight:800}.cell .rn{bottom:3px;right:4px;color:var(--mut2)}
+.cell .ar sup{font-size:.7em}
+.cell.lag{box-shadow:inset 0 0 0 2px var(--lag)}.cell.lag .rl{color:var(--lag)}
+.cell.hit{background:var(--hit-bg);box-shadow:inset 0 0 0 2px var(--hit)}.cell.hit .rl,.cell.hit .ar{color:var(--hit)}
+.cell.pot{background:var(--pot-bg);box-shadow:inset 0 0 0 2px var(--pot)}.cell.pot .rl{color:var(--pot)}
+.cell.rx{background:var(--rlx-bg);box-shadow:inset 0 0 0 2px var(--rlx)}.cell.rx .rl{color:var(--rlx)}
+.cell.tgt .rl{color:var(--tgt)}
+.cell.lag .ar,.cell.hit .ar{position:absolute;top:3px;right:4px;margin:0}
+.gchips{position:absolute;inset:clamp(12px,3.8cqw,22px) 2px;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;gap:1px 8px;padding:0;overflow:hidden}
+.sgrid .gc{font-size:var(--pf);font-weight:600;border:0;background:none;padding:0;color:var(--ink)}
+.sgrid .gc sup{font-size:.62em;font-weight:500;color:var(--mut);margin-left:1px}
+.sgrid .gc.rtx{opacity:1}
+.ctr{background:#f7f8fb;border:1px solid var(--line);border-radius:0}
+.ctr .cd{font-size:clamp(15px,6cqw,30px);font-weight:700;color:var(--ink)}.ctr .cs{font-size:clamp(9.5px,2.6cqw,13px)}
+.ctr .cn{font-size:clamp(10px,2.8cqw,14px)}
+/* BTR-only furniture stays out of the way on the other tabs */
+body:not([data-tab="btr"]) .legend,body:not([data-tab="btr"]) #ruleSeg{display:none}
+/* ===== v4k: no sign names/numbers in cells, Asc as a chip, stronger contrast, bhava pills, dots ===== */
+.cell .rl,.cell .rn,.cell .ar{display:none}
+.cell.lag{box-shadow:none}
+.sgrid{border:2px solid #4b5568}
+.cell{border:1px solid #8f99ab}
+.sgrid .gc{color:#0f172a;font-weight:700}
+.sgrid .gc.pLa{color:var(--lag);font-weight:800}
+.sgrid .gc sup{color:#3d4659;font-weight:700;vertical-align:super;line-height:0;font-size:.62em;position:relative;top:-.15em}
+.ctr{background:#e9edf5;border:1px solid #8f99ab}.ctr .cs{color:#3d4659}
+.blob{display:inline-block;width:.38em;height:.38em;min-width:4px;min-height:4px;border-radius:50%;margin-left:2px;vertical-align:super}
+.blob.g{background:var(--hit)}.blob.r{background:var(--bad)}
+.dg{display:inline-block;font-size:10px;font-weight:800;padding:0 4px;border-radius:5px;border:1px solid}.dg.g{color:var(--hit);background:var(--hit-bg);border-color:var(--hit-line)}.dg.r{color:var(--bad);background:var(--bad-bg);border-color:#f3c4c1}
+.gate.core{font-weight:700}.gate{padding:2px 8px}
+.nstep{margin:12px 0 5px;font-size:12px;color:var(--ink)}.nstep b{font-size:12.5px}
+.nsall td .fa{opacity:.4}
+.lnk{font-size:10px;font-weight:700;color:var(--lag);background:var(--lag-bg);border-radius:5px;padding:0 5px;cursor:help;white-space:nowrap}
+.nsall th.bh{text-align:center;padding:5px 2px;width:22px}.nsall th.bh.core{color:var(--ink)}.nsall td{padding:5px 3px}.nsall td span[title]{cursor:help;display:inline-block;min-width:14px;text-align:center}
+.amb{color:var(--pot);font-weight:700}
+
+#ntip{display:none;position:fixed;z-index:80;max-width:290px;background:#1f2530;color:#f3f4f7;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5;box-shadow:0 6px 18px rgba(0,0,0,.25);pointer-events:none}
+#ntip div{margin:1px 0}#ntip .th{font-weight:800;font-size:12.5px;margin-bottom:3px}#ntip .tg{color:#7fe0a0}#ntip .tr{color:#ff9d99}#ntip .tm{color:#b9c0cf;font-size:11.5px}
+.nrulesbox{margin:0 0 10px}.nrulesbox summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--mut)}.nrulesbox[open] summary{margin-bottom:6px}
+.nrules h4{margin:4px 0 4px;font-size:13px}.nrules p{margin:0 0 6px;font-size:12px;color:var(--mut)}
+.nrt{table-layout:fixed;width:100%}.nrt td,.nrt th{padding:4px 6px;font-size:11.5px;vertical-align:top;white-space:normal;overflow-wrap:anywhere}.nrt td:first-child,.nrt th:first-child{width:27%}.nrt th{font-size:10px}.nrt td.mid{color:var(--ink)}.nrt tr.sec td{font-weight:800;background:var(--line2);color:var(--ink);font-size:11px;letter-spacing:.3px}
+
+.cell.tmp{background:#d9e5ff!important;box-shadow:inset 0 0 0 2.5px var(--lag)!important}.cell.tmp .rn{background:var(--lag);color:#fff;border-color:var(--lag)}.cell.tmp .rl{color:var(--lag);font-weight:800}
+.ctmp{font-size:clamp(9px,2.6cqw,12px);color:var(--lag);margin-top:3px}.ctmp b{font-weight:800}.ctmp button{border:0;background:none;color:var(--mut);cursor:pointer;font:inherit;padding:0 2px}
+body[data-tab=nama] #sgrid .cell{cursor:pointer}
+
+/* ===== v4t: one-row header, compact Best nāma ===== */
+.topbar{flex-wrap:nowrap;gap:8px;overflow:hidden}.topbar>*{flex:none}.topbar .sp{display:none}
+.topbar .namein{width:150px;min-width:110px}
+.topbar .nchips{flex:1 1 0;min-width:40px;max-width:none;overflow-x:auto}
+.topbar .nchip{flex:none}
+.topbar .btn.pri{margin-left:4px}
+.bmeta{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px 5px;border-bottom:1px solid var(--line2);margin-bottom:5px}.bmeta .dot{color:var(--mut2)}
+.bmeta .timeflip .was{text-decoration:line-through;color:var(--mut2)}.bmeta .timeflip .arw{margin:0 3px}.bmeta .timeflip .now{font-weight:700;color:var(--lag)}
+.nhead{display:flex;align-items:center;gap:10px;margin:0 0 6px}.nhead .nrtog{margin-left:auto;font:inherit;font-size:11.5px;font-weight:700;color:var(--mut);border:0;background:none;cursor:pointer}.nhead .nrtog:hover{color:var(--ink)}
+.nrulesbox{margin:0 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fcfcfd}
+.gates{gap:3px;margin:0 0 7px}.gates .k{margin-right:2px}.gate{padding:1px 6px;font-size:11px}
+.nrow{flex-wrap:nowrap;padding:3px 9px;margin-bottom:3px;white-space:nowrap;overflow:hidden;cursor:pointer}.nrow:hover{border-color:var(--hair)}
+</style>
+</head>
+<body>
+<footer class="sigfoot"><a href="https://www.astrogaami.com" target="_blank" rel="noopener">www.astrogaami.com</a> | <a href="mailto:astrogaami@gmail.com">astrogaami@gmail.com</a> | <a href="tel:+918500741729">+91-8500-74-1729</a></footer>
+<div class="app">
+
+  <div class="topbar">
+    <span class="logo"><span class="mk" title="नां">नां</span>NāmaHora</span>
+    <div class="tabs" id="hdrTabs">
+      <button class="tab on" id="tabBasic" onclick="showTab('basic')">Basic info</button>
+      <button class="tab" id="tabCusps" onclick="showTab('cusps')">House cusps</button>
+      <button class="tab" id="tabBtr" onclick="showTab('btr')" title="Find the birth time that fits the name">BTR</button>
+      <button class="tab" id="tabNama" onclick="showTab('nama')" title="Which name sign gives this chart the strongest start">Best nāma</button>
+    </div>
+    <i class="vdiv"></i>
+    <input class="namein" id="namaIn" placeholder="Name(s) in Devanāgarī, comma separated — e.g. राम, श्याम" title="Add a name, then click it to focus: its rāśi becomes the target for BTR" onkeydown="if(event.key==='Enter'){event.preventDefault();addName();}">
+    <button class="btn sm" onclick="addName()">Add</button>
+    <div class="nchips" id="nchips"></div>
+    <span class="nhint" id="nhint"></span>
+    <span class="sp"></span>
+    <button class="btn pri sm" onclick="openInput()" title="Paste a JHora chart, or type the birth date, time and place">New chart</button>
+    <button class="btn gho sm" onclick="openSettings()" title="Settings">⚙</button>
+    <button class="btn gho sm" onclick="openHelp()" title="Guide">?</button>
+  </div>
+
+
+  <div class="grid">
+    <!-- LEFT: charts only -->
+    <div class="left">
+      <div class="panel">
+        <div class="bmeta" id="birthStrip"></div>
+        <div class="divrow" id="divRow"></div>
+        <div class="cwrap"><div class="sgrid" id="sgrid"></div></div>
+        <div class="cfoot">
+          <span class="seg" id="methSeg"><button data-m="cyclic" onclick="setMethod('cyclic')">Cyc</button><button data-m="classical" onclick="setMethod('classical')">Cla</button></span>
+          <span class="seg" id="ruleSeg"><button data-r="strict" title="Strict: name rāśi must hold the Asc (1H) or its lord (1L)" onclick="setRule('mode','strict')">Strict</button><button data-r="relaxed" title="Relaxed: also accept the other Asc, or a trine planet in the name rāśi" onclick="setRule('mode','relaxed')">Relaxed</button></span>
+          <span class="seg nudge"><button onclick="nudgeLagna(-1)" title="Move this chart\u2019s Lagna one sign back (what-if)">L−</button><button onclick="nudgeLagna(1)" title="Move this chart\u2019s Lagna one sign forward (what-if)">L+</button></span>
+        </div>
+        <div class="legend">
+          <i><span class="sw lag"></span>Lagna</i>
+          <i><span class="sw tgt"></span>target rāśi</i>
+          <i><span class="sw hit"></span>aligned</i>
+          <i><span class="sw pot"></span>1L link</i>
+          <i><span class="sw rx"></span>relaxed</i>
+        </div>
+        <div class="cinfo" id="cinfo"><span class="note">Hover a graha for its rāśi, bhāva, nakṣatra and star lord.</span></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: tabs -->
+    <div class="right">
+      <div class="panel" id="paneBasic"></div>
+      <div class="panel" id="paneCusps" style="display:none"></div>
+      <div class="panel" id="paneBtr" style="display:none"></div>
+      <div class="panel" id="paneNama" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- modals -->
+<div class="modal" id="mInput"><div class="mbox">
+  <div class="mhd"><b>Horoscope input</b><span class="seg" id="inSeg"><button data-m="paste" onclick="setInMode('paste')">Paste JHora</button><button data-m="birth" onclick="setInMode('birth')" title="Type the date, time and place; the chart is calculated here">Birth details</button></span><button class="x" onclick="close1('mInput')">✕</button></div>
+  <div id="inPaste">
+  <div class="note">Paste a JHora window — Lagna + 9 grahas. The <b>Place</b> line enables Sripati / Placidus cusps; <b>Date / Time</b> set the base moment.</div>
+  <textarea id="jhIn" rows="12" placeholder="Paste natal JHora here…"></textarea>
+  <div style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap">
+    <button class="btn pri" onclick="doGenerate()">Generate</button>
+    <button class="btn" onclick="doSample()">Load sample</button>
+  </div></div>
+  <div id="inBirth" style="display:none">
+  <div class="note">Type the birth details; the grahas and Lagna are calculated here (Lahiri, built-in ephemeris). Time is the local clock at the birth place.</div>
+  <div class="brow"><input class="binp" id="bDate" type="date" onchange="bTzNote('b')" title="Birth date"><input class="binp" id="bTime" type="time" step="1" title="Birth time, 24-hour clock" onkeydown="if(event.key==='Enter')birthCalc()"></div>
+  <div class="brow"><input class="binp" id="bQ" placeholder="Search a city" onkeydown="if(event.key==='Enter')bFind('b')"><button class="btn sm" style="flex:none;margin-top:5px" onclick="bFind('b')">Find</button></div>
+  <div id="bRes" class="bres"></div>
+  <input class="binp" id="bPlace" placeholder="Place name">
+  <div class="brow"><input class="binp" id="bLat" placeholder="Lat 17.385 N" oninput="bEdited('b')"><input class="binp" id="bLon" placeholder="Lon 78.487 E" oninput="bEdited('b')"></div>
+  <input class="binp" id="bTz" placeholder="Time zone (blank = follow the place)" oninput="bTzNote('b')"><div id="bTzn" class="note" style="margin-top:3px"></div>
+  <div id="bMsg" class="note" style="color:var(--bad,#c0392b)"></div>
+  <div style="display:flex;gap:8px;margin-top:8px"><button class="btn pri" onclick="birthCalc()">Calculate chart</button><button class="btn" onclick="birthClear('b')" title="Empty every birth field">Clear</button></div>
+  </div>
+</div></div>
+
+<div class="modal" id="mFam"><div class="mbox">
+  <div class="mhd"><b>Family charts</b><button class="x" onclick="close1('mFam')">✕</button></div>
+  <div class="note">Add the mother, father or others. Every sign is tried as the baby's lagna and tested against each person, so the name sits well with the family.</div>
+  <div id="famList"></div>
+  <div class="fopt"><label><input type="checkbox" id="fT1" onchange="famSet()"> Lagna</label><label><input type="checkbox" id="fT2" onchange="famSet()"> 1st lord</label><label title="Moon against Moon is the same for every sign, so it only changes the family score"><input type="checkbox" id="fT3" onchange="famSet()"> Moon</label>
+    <select id="fDir" onchange="famSet()" title="Either way: 6/8/12 counted from both. One way: from the person to the baby only"><option value="either">6/8/12 either way</option><option value="one">6/8/12 one way</option></select>
+    <select id="fRank" onchange="famSet()" title="Family reorders the list, or is only shown"><option value="1">Family reorders signs</option><option value="0">Show only</option></select></div>
+  <div class="note" style="margin-top:8px"><b>Add a person</b></div>
+  <div class="brow"><input class="binp" id="fName" placeholder="Name"><select class="binp" id="fRel"><option>Mother</option><option>Father</option><option>Sibling</option><option>Spouse</option><option>Other</option></select></div>
+  <textarea id="fRaw" rows="3" style="margin-top:5px" placeholder="Paste their JHora chart here, or fill the birth details below"></textarea>
+  <div class="brow"><input class="binp" id="fDate" type="date" onchange="bTzNote('f')"><input class="binp" id="fTime" type="time" step="1"></div>
+  <div class="brow"><input class="binp" id="fQ" placeholder="Birth place: search a city" onkeydown="if(event.key==='Enter')bFind('f')"><button class="btn sm" style="flex:none;margin-top:5px" onclick="bFind('f')">Find</button></div>
+  <div id="fRes" class="bres"></div>
+  <input class="binp" id="fPlace" placeholder="Place name">
+  <div class="brow"><input class="binp" id="fLat" placeholder="Lat 17.385 N" oninput="bEdited('f')"><input class="binp" id="fLon" placeholder="Lon 78.487 E" oninput="bEdited('f')"></div>
+  <input class="binp" id="fTz" placeholder="Time zone (blank = follow the place)" oninput="bTzNote('f')"><div id="fTzn" class="note" style="margin-top:3px"></div>
+  <div id="fMsg" class="note" style="color:var(--bad,#c0392b)"></div>
+  <div style="display:flex;gap:8px;margin-top:8px"><button class="btn pri" onclick="famAdd()">Add person</button><button class="btn" onclick="birthClear('f')" title="Empty the form">Clear</button><button class="btn" onclick="close1('mFam')">Done</button></div>
+</div></div>
+
+<div class="modal" id="mSettings"><div class="mbox">
+  <div class="mhd"><b>Settings</b><button class="x" onclick="close1('mSettings')">✕</button></div>
+  <table class="setg"><tbody>
+    <tr><td><b>Default scheme</b><div class="note">D9 &amp; D27 agree in both — only D60 differs.</div></td>
+      <td><select id="sMeth" onchange="S.method=this.value;render()"><option value="cyclic">Cyclic (Parivṛtti)</option><option value="classical">Classical (Parāśara)</option></select></td></tr>
+    <tr><td><b>Rāśi labels</b></td>
+      <td><select id="sRasi" onchange="S.rasiLab=this.value;render()"><option value="sa">Ar…Pi</option><option value="san">Meṣa…Mīna</option></select></td></tr>
+    <tr><td><b>Ascendant rate</b><div class="note">°/min. 0.25 = 1 sign ≈ 120 min (mean rate).</div></td>
+      <td><input class="fin mono" id="sRate" value="0.25" onchange="S.rate=parseFloat(this.value)||0.25;render()"></td></tr>
+    <tr><td><b>Moon position</b><div class="note">Used when a chart is calculated from birth details. Topocentric is seen from the birth place; geocentric from the earth's centre.</div></td>
+      <td><select id="sTopo" onchange="EPH.topo=this.value==='1'"><option value="1">Topocentric</option><option value="0">Geocentric</option></select></td></tr>
+    <tr><td><b>Rahu / Ketu</b><div class="note">True node (JHora default) or mean node, for calculated charts.</div></td>
+      <td><select id="sNode" onchange="EPH.meanNode=this.value==='1'"><option value="0">True node</option><option value="1">Mean node</option></select></td></tr>
+    <tr><td><b>Sign labels in chart</b><div class="note">Positions are fixed in the South-Indian grid.</div></td>
+      <td><select id="sLab" onchange="S.signLabels=(this.value==='on');render()"><option value="off">Hidden</option><option value="on">Shown</option></select></td></tr>
+    <tr><td><b>Strict needs</b><div class="note">Name rāśi ties to 1H or 1L (Either), or to both at once.</div></td>
+      <td><select id="sNeed" onchange="RULES.strictNeed=this.value;render()"><option value="either">Either 1H or 1L</option><option value="both">Both 1H and 1L</option></select></td></tr>
+    <tr><td><b>Scan span</b><div class="note">Which times the recommendation searches: the recorded time's D9 part, plus neighbours.</div></td>
+      <td><select id="sSpan" onchange="RULES.span=this.value==='fixed'?null:+this.value;render()"><option value="1">Current D9 ± 1 part</option><option value="0">Current D9 only</option><option value="2">Current D9 ± 2 parts</option><option value="fixed">Fixed minutes</option></select></td></tr>
+    <tr><td><b>Fixed range</b><div class="note">± minutes, used only when Scan span is “Fixed minutes”.</div></td>
+      <td><input class="fin mono" id="sRange" value="180" onchange="RULES.range=Math.max(10,parseFloat(this.value)||180);render()"></td></tr>
+    <tr><td><b>Nāma · house weights</b><div class="note">Importance of houses 1…12 when a name rāśi is scored as Lagna. Ladder 1 › 5 › 10 › 2 › 6, then 7 and the rest.</div></td><td><input class="fin mono" id="nW" onchange="nsSet('w',this.value)"></td></tr>
+    <tr><td><b>Nāma · co-operation pairs</b><div class="note">Lord pairs that should co-operate, as house-house:weight.</div></td><td><input class="fin mono" id="nSyn" onchange="nsSet('syn',this.value)"></td></tr>
+    <tr><td><b>Nāma · mode table</b><div class="note">For each mode: how much 6/8/12 pressure counts / how much "lords co-operate" counts (%) / how many planets pressing on the Asc or its lord make a sign exit at Step 1 (99 = never). Written as name:pressure/share/exit.</div></td><td><input class="fin mono" id="nModes" onchange="nsSet('modes',this.value)"></td></tr>
+    <tr><td><b>Nāma · lord view share %</b><div class="note">Each bhava is read as this much lord (the doer) and the rest house.</div></td><td><input class="fin mono" id="nLordSh" onchange="nsSet('lordsh',this.value)"></td></tr>
+    <tr><td><b>Nāma · lord's own spot counts as</b><div class="note">Planets-worth of help or pressure from where the bhava's lord sits.</div></td><td><input class="fin mono" id="nLordW" onchange="nsSet('lordw',this.value)"></td></tr>
+    <tr><td><b>Nāma · square consolation %</b><div class="note">A planet 4/7/10 away helps at this strength, only when no planet is 1/5/9 away.</div></td><td><input class="fin mono" id="nSq" onchange="nsSet('sq',this.value)"></td></tr>
+    <tr><td><b>Nāma · status dot weight</b><div class="note">Each green (favourable) or red (unfavourable) status dot on a bhava lord counts this many planets, up to 2 dots. 0 = shown but not scored.</div></td><td><input class="fin mono" id="nDigW" onchange="nsSet('digw',this.value)"></td></tr>
+    <tr><td><b>Nāma · bhava groups</b><div class="note">dus = pressure houses · trine = help · square = consolation · core = main bhavas · pull / weak = lord pairs that pull apart or are weakly linked.</div></td><td><input class="fin mono" id="nSets" onchange="nsSet('sets',this.value)"></td></tr>
+    <tr><td><b>Nāma · functional nature</b><div class="note">on = 1 or 0 · good / bad = houses whose lord is benefic / malefic · press / help = weights for malefic, average, benefic.</div></td><td><input class="fin mono" id="nFunc" onchange="nsSet('func',this.value)"></td></tr>
+    <tr><td><b>Nāma · joined-lord bhavas</b><div class="note">Bhavas where a 6/8/12 lord sitting with the house lord adds pressure. Default: 1 (Asc lord only).</div></td><td><input class="fin mono" id="nJoin" onchange="nsSet('join',this.value)"></td></tr>
+    <tr><td><b>Nāma · same-sign by degree</b><div class="note">on = 1 or 0 · behind / ahead = houses a planet counts away from the lord when it sits behind / ahead of it in the same sign.</div></td><td><input class="fin mono" id="nConj" onchange="nsSet('conj',this.value)"></td></tr>
+    <tr><td><b>Nāma · strongest-lagna layer</b><div class="note">on = 1 or 0 · pillars = the lords every bhava lord is compared with · dbl = how many 6/8/12 lords make double malefics · asp = lord or both. Example: on:1; pillars:1,4; dbl:2; asp:lord</div></td><td><input class="fin mono" id="nSh" onchange="nsSet('sh',this.value)"></td></tr>
+    <tr><td><b>Nāma · strongest-lagna per mode</b><div class="note">pairs = pillar lords a bhava lord must be good with (0-2) · l1, dbl = fail or warn · rahu, ketu (in the Asc) = fail, warn or ok. Example: moderate:pairs=1,l1=fail,dbl=fail,rahu=warn,ketu=fail</div></td><td><input class="fin mono" id="nShm" onchange="nsSet('shm',this.value)"></td></tr>
+    <tr><td><b>Nāma · lord-pair values</b><div class="note">Score for two lords by distance: pull, weak, trine, square.</div></td><td><input class="fin mono" id="nCoop" onchange="nsSet('coop',this.value)"></td></tr>
+    <tr><td><b>Nāma · grade words</b><div class="note">Four words for the A, B, C, D grades.</div></td><td><input class="fin mono" id="nWords" onchange="nsSet('words',this.value)"></td></tr>
+    <tr><td><b>Nāma · grade cut-offs</b><div class="note">A, B, C starting scores.</div></td><td><input class="fin mono" id="nBands" onchange="nsSet('bands',this.value)"></td></tr>
+    <tr><td><b>Nāma · tie bucket</b><div class="note">Scores within this many points count as a tie.</div></td><td><input class="fin mono" id="nTie" onchange="nsSet('tie',this.value)"></td></tr>
+    <tr><td><b>Nāma · count Rahu / Ketu</b></td><td><select id="nNodes" onchange="nsSet('nodes',this.value)"><option value="1">Yes</option><option value="0">No</option></select></td></tr>
+  </tbody></table>
+</div></div>
+
+<div class="modal" id="mHelp"><div class="mbox">
+  <div class="mhd"><b>NāmaHora — guide</b><button class="x" onclick="close1('mHelp')">✕</button></div>
+  <div class="help note" id="helpBody"></div>
+</div></div>
+
+<div id="ptip"></div>
+<div id="toast"></div>
+
+<script>
+/* ===================== constants ===================== */
+const SA=['Ar','Ta','Ge','Cn','Le','Vi','Li','Sc','Sg','Cp','Aq','Pi'];
+const SAN=['Meṣa','Vṛṣabha','Mithuna','Karka','Siṁha','Kanyā','Tulā','Vṛścika','Dhanu','Makara','Kumbha','Mīna'];
+const SF=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
+const AM={Lagna:'La',Ascendant:'La',Sun:'Su',Moon:'Mo',Mars:'Ma',Mercury:'Me',Jupiter:'Ju',Venus:'Ve',Saturn:'Sa',Rahu:'Ra',Ketu:'Ke'};
+const PCLASS={La:'pLa',Su:'pSu',Mo:'pMo',Ma:'pMa',Me:'pMe',Ju:'pJu',Ve:'pVe',Sa:'pSa',Ra:'pRa',Ke:'pKe'};
+const FULLNAME={La:'Ascendant',Su:'Sun',Mo:'Moon',Ma:'Mars',Me:'Mercury',Ju:'Jupiter',Ve:'Venus',Sa:'Saturn',Ra:'Rahu',Ke:'Ketu'};
+const ORDER=['Su','Mo','Ma','Me','Ju','Ve','Sa','Ra','Ke'];
+const SIGN_LORD=['Mars','Venus','Mercury','Moon','Sun','Mercury','Venus','Mars','Jupiter','Saturn','Saturn','Jupiter'];
+const NAK=['Ashwini','Bharani','Krittika','Rohini','Mrigashira','Ardra','Punarvasu','Pushya','Ashlesha','Magha','P.Phalguni','U.Phalguni','Hasta','Chitra','Swati','Vishakha','Anuradha','Jyeshtha','Mula','P.Ashadha','U.Ashadha','Shravana','Dhanishtha','Shatabhisha','P.Bhadra','U.Bhadra','Revati'];
+const VIM_LORDS=['Ketu','Venus','Sun','Moon','Mars','Rahu','Jupiter','Saturn','Mercury'];
+const nakLord=n=>VIM_LORDS[(((n%27)+27)%27)%9];
+const GP=[[1,2],[1,3],[1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1],[1,1]];
+const DIVNAMES={1:'Rāśi',2:'Horā',3:'Drekkāṇa',4:'Chaturthāṁśa',7:'Saptāṁśa',9:'Navāṁśa',10:'Daśāṁśa',12:'Dvādaśāṁśa',16:'Ṣoḍaśāṁśa',20:'Viṁśāṁśa',24:'Siddhāṁśa',27:'Bhāṁśa',30:'Triṁśāṁśa',40:'Khavedāṁśa',45:'Akṣavedāṁśa',60:'Ṣaṣṭiāṁśa'};
+const KEYDIV=[1,9,27,60];
+const OTHERDIV=[2,3,4,7,10,12,16,20,24,30,40,45];
+const STAGES=[9,27,60];
+
+/* ===================== state ===================== */
+const S={
+  natal:null, meta:{}, baseLagna:0, baseMin:0,
+  shift:0, rot:0, focus:1, method:'cyclic', rasiLab:'sa', rate:0.25, signLabels:true,
+  tab:'basic', cuspMethod:'rasi',
+  names:[], focusName:-1,
+  rule:{mode:'strict',ref:'varga'}, nv:0, namaSel:-1, nsPre:'moderate', nsMust:{1:1}, nsIgn:{}
+};
+window.S=S;
+document.addEventListener('DOMContentLoaded',()=>{try{birthInit();}catch(e){}});
+const mod360=x=>((x%360)+360)%360;
+const signOf=a=>Math.floor(mod360(a)/30);
+const sgl=s=>S.rasiLab==='san'?SAN[s]:SA[s];
+const targetRashi=()=>(S.focusName>=0&&S.names[S.focusName])?S.names[S.focusName].rashi:null;
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(window.__tt);window.__tt=setTimeout(()=>t.classList.remove('on'),1600);}
+
+/* ============ divisional math (unchanged engine) ============ */
+const cyclicSign=(abs,d)=>Math.floor(mod360(abs)/(30/d))%12;
+function classicalSign(abs,d){
+  abs=mod360(abs);const ri=Math.floor(abs/30),w=abs%30,odd=ri%2===0;
+  const gd=(div,o,e)=>((odd?o(ri):e(ri))+Math.floor(w/(30/div)))%12;
+  switch(d){
+    case 1:return ri;
+    case 2:{const h=Math.floor(w/15);return odd?(h===0?4:3):(h===0?3:4);}
+    case 3:return (ri+Math.floor(w/10)*4)%12;
+    case 4:return (ri+Math.floor(w/7.5)*3)%12;
+    case 7:return gd(7,r=>r,r=>(r+6)%12);
+    case 9:{const st=[0,9,6,3][ri%4];return (st+Math.floor(w/(30/9)))%12;}
+    case 10:return gd(10,r=>r,r=>(r+8)%12);
+    case 12:return gd(12,r=>r,r=>r);
+    case 16:{const st=[0,4,8][ri%3];return (st+Math.floor(w/(30/16)))%12;}   /* movable Ar · fixed Le · dual Sg */
+    case 20:{const st=[0,8,4][ri%3];return (st+Math.floor(w/(30/20)))%12;}   /* movable Ar · fixed Sg · dual Le */
+    case 24:return gd(24,()=>4,()=>3);
+    case 27:{const st=[0,3,6,9][ri%4];return (st+Math.floor(w/(30/27)))%12;}
+    case 30:{const to=[0,10,8,2,6],te=[1,5,11,9,7],dmo=[5,10,18,25,30],dme=[5,12,20,25,30],dm=odd?dmo:dme;let mi=dm.findIndex(x=>w<x);if(mi<0)mi=4;return odd?to[mi]:te[mi];}
+    case 40:return gd(40,()=>0,()=>6);
+    case 45:{const ss=[0,4,8][ri%3];return (ss+Math.floor(w/(30/45)))%12;}
+    case 60:return (ri+Math.floor(w*2))%12;
+    default:return cyclicSign(abs,d);
+  }
+}
+function divSign(abs,d,m){m=m||S.method;return m==='classical'?classicalSign(abs,d):cyclicSign(abs,d);}
+
+/* ============ time ↔ lagna (unchanged engine) ============ */
+const effShift=()=>S.shift+S.rot*120;
+const lagnaAbs=()=>mod360(S.baseLagna+effShift()*S.rate);
+const lagnaAbsAt=sEff=>mod360(S.baseLagna+sEff*S.rate);
+const newMin=()=>S.baseMin+effShift();
+const pad=n=>String(n).padStart(2,'0');
+function fmtClock(min,sec){min=((min%1440)+1440)%1440;var h=Math.floor(min/60),m=Math.floor(min%60);
+  if(sec){var s=Math.round((min-Math.floor(min))*60);if(s===60){s=0;m++;}return pad(h)+':'+pad(m)+':'+pad(s);}
+  return pad(h)+':'+pad(m);}
+function currentBand(d){
+  const s0=effShift(),m=S.method,st=0.1,R=260;const sign=divSign(lagnaAbsAt(s0),d,m);
+  let lo=s0;while(lo-st>s0-R&&divSign(lagnaAbsAt(lo-st),d,m)===sign)lo-=st;
+  let hi=s0;while(hi+st<s0+R&&divSign(lagnaAbsAt(hi+st),d,m)===sign)hi+=st;
+  return {sign,lo,hi,next:divSign(lagnaAbsAt(hi+0.2),d,m)};
+}
+function targetBand(d,tgt){
+  if(tgt==null)return null;const s0=effShift(),m=S.method,st=0.1,R=260;let found=null,best=1e9;
+  for(let s=s0-R;s<=s0+R;s+=st){if(divSign(lagnaAbsAt(s),d,m)===tgt){const dd=Math.abs(s-s0);if(dd<best){best=dd;found=s;}}}
+  if(found==null)return null;
+  let lo=found;while(divSign(lagnaAbsAt(lo-st),d,m)===tgt&&found-lo<R)lo-=st;
+  let hi=found;while(divSign(lagnaAbsAt(hi+st),d,m)===tgt&&hi-found<R)hi+=st;
+  return {lo,hi,center:(lo+hi)/2};
+}
+
+/* ============ Kaṭapayādi (unchanged engine) ============ */
+const KP_MAP={'क':1,'ख':2,'ग':3,'घ':4,'ङ':5,'च':6,'छ':7,'ज':8,'झ':9,'ञ':0,'ट':1,'ठ':2,'ड':3,'ढ':4,'ण':5,'त':6,'थ':7,'द':8,'ध':9,'न':0,'प':1,'फ':2,'ब':3,'भ':4,'म':5,'य':1,'र':2,'ल':3,'ळ':3,'व':4,'श':5,'ष':6,'स':7,'ह':8};
+const KP_VIRAMA='\u094D';
+const kpIsVowel=ch=>/[\u0900-\u0902\u0904-\u0914\u093A-\u094C\u094E-\u0954\u0960-\u0963\u0972-\u097A]/.test(ch);
+function kpGraphemes(w){if(typeof Intl==='undefined'||!Intl.Segmenter)return [...w];return [...new Intl.Segmenter('hi',{granularity:'grapheme'}).segment(w)].map(x=>x.segment);}
+function kpTrace(word){var segs=kpGraphemes(word),tr=[];for(var i=segs.length-1;i>=0;i--){var chars=[...segs[i]],cand=[];for(var j=0;j<chars.length;j++){var ch=chars[j];if(KP_MAP[ch]!==undefined)cand.push({ch,dead:(chars[j+1]||'')===KP_VIRAMA,digit:KP_MAP[ch]});}var act=cand.filter(c=>!c.dead).pop()||cand[cand.length-1]||null;if(act)tr.push({digit:act.digit});else if(cand.length===0&&chars.some(kpIsVowel))tr.push({digit:0});}return tr;}
+function kpProcess(name){var w=(name||'').trim();if(!w)return null;var isNum=/^\d+$/.test(w),tr,digits,sig;
+  if(isNum){digits=w;sig=[...w].reduce((a,d)=>a+ +d,0);}
+  else{tr=kpTrace(w);digits=tr.map(t=>t.digit).join('');sig=tr.reduce((a,t)=>a+t.digit,0);}
+  return {raw:w,digits,sigma:sig,rashi:((sig%12)+11)%12,nak:sig%27};}
+
+/* ============ parse JHora (unchanged engine) ============ */
+function parseJHora(txt){
+  const d={pl:[],lag:null,meta:{}};const M=d.meta;
+  {const nm=txt.match(/[Jj]hora[\\\/]([A-Za-z][\w .'-]*?)(?:\.(?:jhd|txt|hor))?(?:\s+-\s+|[\r\n]|$)/);if(nm&&nm[1]){const v=nm[1].trim().replace(/_+/g,' ').replace(/\s+/g,' ');if(v.length>1&&!/^\d+$/.test(v))M.name=v;}}
+  {const pm=txt.match(/^\s*Place:\s*(.+)\r?\n\s*(.+)/mi);if(pm){const c1=pm[1].trim(),c2=(pm[2]||'').trim(),isCoord=s=>/\d+\s*[EWNS]\b/i.test(s);M.place=(!isCoord(c2)&&c2)?c2:(!isCoord(c1)?c1:'');if(M.place)M.place=M.place.replace(/\s+/g,' ');
+     const co=(pm[1]+' '+pm[2]).match(/(\d+)\s*([EW])\s*(\d+)?['\u2019]?\s*([\d.]+)?["\u201d]?\s*,?\s*(\d+)\s*([NS])\s*(\d+)?['\u2019]?\s*([\d.]+)?/i);
+     if(co){M.lon=(+co[1]+(+co[3]||0)/60+(+co[4]||0)/3600)*(/W/i.test(co[2])?-1:1);M.lat=(+co[5]+(+co[7]||0)/60+(+co[8]||0)/3600)*(/S/i.test(co[6])?-1:1);}}}
+  txt.split('\n').forEach(line=>{const t=line.trim();let m;
+    if(m=t.match(/^Date:\s*(.+)/i)){M.date=m[1].trim();return;}
+    if(m=t.match(/^Time:\s*(.+)/i)){M.timeRaw=m[1].trim();M.min=clockToMin(m[1]);return;}
+    if(m=t.match(/^Vedic Weekday:\s*(.+)/i)){M.weekday=m[1].trim();return;}
+    if(m=t.match(/^Tithi:\s*(.+)/i)){M.tithi=trimP(m[1]);return;}
+    if(m=t.match(/^Nakshatra:\s*(.+)/i)){M.nak=trimP(m[1]);return;}
+    if(m=t.match(/^Yoga:\s*(.+)/i)){M.yoga=trimP(m[1]);return;}
+    if(m=t.match(/^Ayanamsa:\s*(\d+)[-:](\d+)[-:]([\d.]+)/i)){M.ayan=+m[1]+(+m[2])/60+(+m[3])/3600;return;}
+    if(/^(Body|Bhava|Ghati|Vighati|Mahak|Janma|Ayana|Aynam|Sidere|Altit|Time Z|Natal|Place|Hora|Lunar|Karana|Sunrise|Sunset)/i.test(t))return;
+    m=t.match(/^([\w\s()\-\/]+?)\s{1,}(\d+)\s+([A-Z][a-z])\s+(\d+)['\u2019]\s*([\d.]+)["\u201d]/);
+    if(!m)return;
+    const rawN=m[1].replace(/\(R\)/gi,'').replace(/-\s*[\w\/]+/g,'').trim();
+    const n={Lagna:'Lagna',Ascendant:'Lagna',Sun:'Sun',Moon:'Moon',Mars:'Mars',Mercury:'Mercury',Jupiter:'Jupiter',Venus:'Venus',Saturn:'Saturn',Rahu:'Rahu',Ketu:'Ketu'}[rawN];
+    if(!n||!AM[n])return;
+    const sk=m[3][0].toUpperCase()+m[3][1].toLowerCase(),sgn=SA.indexOf(sk);if(sgn<0)return;
+    const abs=sgn*30+ +m[2]+(+m[4])/60+(+m[5])/3600,ret=/\(R\)/i.test(t);
+    const o={name:n,abbr:AM[n],sign:sgn,abs,ret};
+    if(n==='Lagna'){if(!d.lag)d.lag=o;}else if(!d.pl.find(x=>x.name===n))d.pl.push(o);
+  });
+  return d;
+}
+const trimP=s=>s.replace(/\s*\(\d+(?:\.\d+)?%\s*left\)/i,'').trim();
+function clockToMin(s){s=String(s||'').trim();var m=s.match(/(\d{1,2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?\s*([AaPp])\.?\s*[Mm]/);
+  if(m){var h=(+m[1])%12;if(/[Pp]/.test(m[4]))h+=12;return h*60+ +m[2]+(+m[3]||0)/60;}
+  m=s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?/);if(m)return (+m[1])*60+ +m[2]+(+m[3]||0)/60;return 0;}
+
+/* ============ cusp math (unchanged engine) ============ */
+const D2R=Math.PI/180,R2D=180/Math.PI;
+const obliquity=y=>{const T=((y||2000)-2000)/100;return 23.439291-0.0130042*T-1.64e-7*T*T;};
+function ayanDeg(){if(typeof S.meta.ayan==='number')return S.meta.ayan;const y=birthYear();return 23.853+(y-2000)*0.013972;}
+function birthYear(){var m=(S.meta.date||'').match(/(\d{4})/);return m?+m[1]:1900;}
+function ascFromRAMC(r,lat,eps){const y=Math.cos(r*D2R),x=-(Math.sin(r*D2R)*Math.cos(eps*D2R)+Math.tan(lat*D2R)*Math.sin(eps*D2R));return mod360(Math.atan2(y,x)*R2D);}
+function solveRAMC(ascTrop,lat,eps){let best=0,bd=1e9;for(let i=0;i<3600;i++){const r=i/10,dd=Math.abs(((ascFromRAMC(r,lat,eps)-ascTrop+540)%360)-180);if(dd<bd){bd=dd;best=r;}}let lo=best-.1,hi=best+.1;for(let k=0;k<48;k++){const mm=(lo+hi)/2,dm=((ascFromRAMC(mm,lat,eps)-ascTrop+540)%360)-180,dl=((ascFromRAMC(lo,lat,eps)-ascTrop+540)%360)-180;if((dl<0)!==(dm<0))hi=mm;else lo=mm;}return (lo+hi)/2;}
+const mcFromRAMC=(r,eps)=>mod360(Math.atan2(Math.sin(r*D2R),Math.cos(r*D2R)*Math.cos(eps*D2R))*R2D);
+function placidusCusp(ramc,lat,eps,f,noct){let RA=noct?mod360(ramc+180-f*90):mod360(ramc+f*90);for(let i=0;i<60;i++){const lam=Math.atan2(Math.sin(RA*D2R),Math.cos(RA*D2R)*Math.cos(eps*D2R)),dec=Math.asin(Math.sin(eps*D2R)*Math.sin(lam));let t=Math.tan(lat*D2R)*Math.tan(dec);t=Math.max(-1,Math.min(1,t));const ad=Math.asin(t)*R2D;RA=noct?mod360(ramc+180-f*(90-ad)):mod360(ramc+f*(90+ad));}return mod360(Math.atan2(Math.sin(RA*D2R),Math.cos(RA*D2R)*Math.cos(eps*D2R))*R2D);}
+function computeCusps(method){
+  const asc=lagnaAbs();
+  if(method==='rasi'){const ls=signOf(asc),c=[];for(let i=0;i<12;i++)c.push(mod360(((ls+i)%12)*30));return c;}
+  if(method==='equal'){const c=[];for(let i=0;i<12;i++)c.push(mod360(asc+30*i));return c;}
+  if(typeof S.meta.lat!=='number')return null;
+  const eps=obliquity(birthYear()),ayan=ayanDeg(),ramc=solveRAMC(mod360(asc+ayan),S.meta.lat,eps);
+  const mc=mod360(mcFromRAMC(ramc,eps)-ayan),ic=mod360(mc+180),desc=mod360(asc+180);
+  if(method==='sripati'){const a=(p,q)=>mod360(q-p),q1=a(asc,ic)/3,q2=a(ic,desc)/3,q3=a(desc,mc)/3,q4=a(mc,asc)/3;
+    return [asc,mod360(asc+q1),mod360(asc+2*q1),ic,mod360(ic+q2),mod360(ic+2*q2),desc,mod360(desc+q3),mod360(desc+2*q3),mc,mod360(mc+q4),mod360(mc+2*q4)];}
+  const c11=mod360(placidusCusp(ramc,S.meta.lat,eps,1/3,false)-ayan),c12=mod360(placidusCusp(ramc,S.meta.lat,eps,2/3,false)-ayan),c2=mod360(placidusCusp(ramc,S.meta.lat,eps,2/3,true)-ayan),c3=mod360(placidusCusp(ramc,S.meta.lat,eps,1/3,true)-ayan);
+  return [asc,c2,c3,ic,mod360(c11+180),mod360(c12+180),desc,mod360(c2+180),mod360(c3+180),mc,c11,c12];
+}
+function cuspInfo(abs){abs=mod360(abs);const sign=signOf(abs),nz=360/27,ni=Math.floor(abs/nz);return {sign,degIn:abs%30,lord:SIGN_LORD[sign],nak:NAK[ni],pada:Math.floor((abs-ni*nz)/(nz/4))+1,nakLord:VIM_LORDS[ni%9]};}
+
+/* ============ small helpers ============ */
+const fmtDM=abs=>{const d=mod360(abs)%30,dd=Math.floor(d);return dd+'°'+pad(Math.floor((d-dd)*60))+'′';};
+const degI=abs=>Math.floor(mod360(abs)%30);                         /* whole rāśi degree */
+const vargaDeg=(abs,d)=>{const w=mod360(abs)%30;return (w%(30/d))*d;}; /* 0..30 within the varga sign */
+function nakPada(abs){const nz=360/27,ni=Math.floor(mod360(abs)/nz);return {idx:ni,pada:Math.floor((mod360(abs)-ni*nz)/(nz/4))+1};}
+const houseOf=(f,s)=>((s-f+12)%12)+1;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ============ rule engine: name rāśi ↔ 1H / 1L  (research rule — all knobs live in RULES / S.rule) ============
+   Strict  : target sign holds the Asc (1H) and/or the Asc lord (1L) placed in that division.
+   Relaxed : if strict fails, also accept (A) the other Asc doing the same, or (T) a graha sitting in the target
+             sign when that sign is 1/5/9 from the Asc.
+   S.rule.ref : 'varga' = the division's own Lagna defines 1H/1L (default) · 'd1' = the Rāśi Lagna sign defines them. */
+const RULES={range:180,step:0.1,strictNeed:'either',trineHouses:[1,5,9],tierPenalty:15,span:1};   /* span: scan the recorded time's D9 part ± N parts (null = fixed ±range minutes) */
+const LORD_AB=SIGN_LORD.map(n=>AM[n]);
+const LVCLS={'':'',HL:'hit',H:'hit',L:'pot',A:'rx',Tr:'rx'};
+const LVSUP={HL:'★',H:'1H',L:'1L',A:'A',Tr:'T'};
+const LVNAME={HL:'1H+1L',H:'1H',L:'1L',A:'other Asc',Tr:'trine planet'};
+const LVTIP={HL:'1H + 1L: the Asc and its lord both tie to the name rāśi',H:'1H: the Asc is in the name rāśi',L:'1L: the Asc lord sits in the name rāśi',A:'Relaxed: the other Asc (Varga / D1) ties to the name rāśi',Tr:'Relaxed: a graha sits in the name rāśi, which is 1/5/9 from the Asc'};
+const _ps={};
+function pSign(ab,d){const k=S.method+'|'+d+'|'+ab;if(k in _ps)return _ps[k];const p=S.natal.pl.find(x=>x.abbr===ab);return (_ps[k]=p?divSign(p.abs,d):-1);}
+function strictLink(A,d,tgt){const H=(A===tgt),L=(pSign(LORD_AB[A],d)===tgt);
+  if(RULES.strictNeed==='both')return (H&&L)?'HL':'';
+  return (H&&L)?'HL':H?'H':L?'L':'';}
+function trineLink(A,d,tgt){return RULES.trineHouses.includes(houseOf(A,tgt))&&S.natal.pl.some(p=>pSign(p.abbr,d)===tgt);}
+function levelAt(lag,d,tgt){
+  const own=divSign(lag,d),d1=signOf(lag),isD1=(S.rule.ref==='d1'),A=isD1?d1:own,B=isD1?own:d1;
+  const lv=strictLink(A,d,tgt);if(lv||S.rule.mode!=='relaxed')return lv;
+  if(strictLink(B,d,tgt))return 'A';
+  return trineLink(A,d,tgt)?'Tr':'';}
+function scanSpan(){ /* offsets (min from recorded time) covered by the current D9 part ± RULES.span parts */
+  if(RULES.span==null)return {lo:-RULES.range,hi:RULES.range};
+  const pd=30/9,la=mod360(S.baseLagna),k=Math.floor(la/pd),n=RULES.span;
+  return {lo:((k-n)*pd-la)/S.rate,hi:((k+1+n)*pd-la)/S.rate};}
+function scanTxt(){const sp=scanSpan();return fmtClock(S.baseMin+sp.lo,true)+' – '+fmtClock(S.baseMin+sp.hi,true)+(RULES.span==null?' (fixed range)':' (current Navāṁśa'+(RULES.span?' ±'+RULES.span:'')+')');}
+let _wc={k:'',v:[]};
+function computeWindows(tgt){ /* contiguous spans where D9, D27 and D60 ALL tie to the target (offsets in min from recorded time) */
+  if(tgt==null)return [];
+  const k=[S.nv,S.method,S.rule.mode,S.rule.ref,S.baseLagna,S.rate,tgt,RULES.range,RULES.step,RULES.strictNeed,RULES.span].join('|');
+  if(_wc.k===k)return _wc.v;
+  const st=RULES.step,sp=scanSpan(),out=[];let cur=null;
+  for(let i=Math.ceil(sp.lo/st);i<=Math.floor(sp.hi/st);i++){const o=i*st,la=lagnaAbsAt(o),lv=STAGES.map(d=>levelAt(la,d,tgt)),ok=lv.every(Boolean),key=lv.join('|');
+    if(ok){if(cur&&cur.key===key)cur.hi=o;else{if(cur)out.push(cur);cur={key,lv,lo:o,hi:o};}}
+    else if(cur){out.push(cur);cur=null;}}
+  if(cur)out.push(cur);
+  out.forEach(w=>{w.a=w.lo-st/2;w.b=w.hi+st/2;w.mid=(w.lo+w.hi)/2;
+    w.tier=w.lv.some(l=>l==='A'||l==='Tr')?2:(w.lv.some(l=>l==='L')?1:0);});
+  _wc={k,v:out};return out;}
+function syncStatus(){const tgt=targetRashi(),o=effShift();
+  const stages=STAGES.map(d=>{const lv=tgt!=null?levelAt(lagnaAbsAt(o),d,tgt):'';return {d,on:!!lv,lv};});
+  const all=tgt!=null&&stages.every(s=>s.on);let mid=o;
+  if(all){const w=computeWindows(tgt).find(w=>o>=w.a&&o<=w.b);if(w)mid=w.mid;}
+  return {stages,on:stages.filter(s=>s.on).length,all,mid};}
+
+/* ===================== render ===================== */
+function render(){
+  if(!S.natal)return;
+  renderBirth();renderNames();renderDivRow();renderChart();
+  document.querySelectorAll('#methSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.method));
+  document.querySelectorAll('#ruleSeg button').forEach(b=>b.classList.toggle('on',b.dataset.r===S.rule.mode));
+  if(S.tab==='basic')renderBasic();else if(S.tab==='cusps')renderCusps();else if(S.tab==='nama')renderNama();else renderBtr();
+}
+function renderBirth(){
+  const M=S.meta,b=[],moved=M.min!=null&&Math.abs(newMin()-S.baseMin)>0.001;
+  if(M.date)b.push(esc(M.date));
+  b.push(moved?'<span class="timeflip"><span class="was mono">'+fmtClock(S.baseMin,true)+'</span><span class="arw">→</span><span class="now mono">'+fmtClock(newMin(),true)+'</span></span>':'<span class="mono">'+fmtClock(newMin(),true)+'</span>');
+  if(M.place)b.push(esc(M.place.split(',')[0]));
+  const pan=[M.weekday,M.tithi&&('Tithi '+M.tithi),M.nak&&('Nak '+M.nak)].filter(Boolean).join(' · ');
+  const el=document.getElementById('birthStrip');el.innerHTML=b.join(' <span class="dot">·</span> ');el.title=[M.name,M.date,M.place,pan].filter(Boolean).join(' · ');
+}
+function renderNames(){
+  const host=document.getElementById('nchips'),hint=document.getElementById('nhint');
+  if(!S.names.length){const top=nsRank().slice(0,3);host.innerHTML='<button class="bestq" onclick="showTab(\'nama\')" title="No name added yet. These signs give this chart the strongest start; pick a name whose rāśi is one of them. Click for the full report.">Best name signs <b>'+top.map(r=>sgl(r.s)).join(' · ')+'</b></button>';hint.style.display='none';return;}
+  hint.style.display='none';
+  host.innerHTML=S.names.map((n,i)=>'<span class="nchip'+(i===S.focusName?' on':'')+'" onclick="focusName('+i+')" title="Σ'+n.sigma+' · '+n.digits+'">'
+    +esc(n.raw)+' <span class="r">'+sgl(n.rashi)+nsTag(n.rashi)+'</span>'
+    +'<button class="xx" onclick="event.stopPropagation();removeName('+i+')" title="Remove">×</button></span>').join('');
+}
+function renderDivRow(){
+  const host=document.getElementById('divRow');
+  const pill=(d,key)=>'<button class="dp'+(key?' key':'')+(d===S.focus?' on':'')+'" onclick="focusDiv('+d+')">D'+d+'</button>';
+  host.innerHTML=KEYDIV.map(d=>pill(d,true)).join('')+'<span class="dvsep"></span>'+OTHERDIV.map(d=>pill(d,false)).join('');
+}
+function renderChart(){
+  const d=S.focus,m=S.method,lagSign=divSign(lagnaAbs(),d,m),tgt=targetRashi(),host=document.getElementById('sgrid');
+  const tlv=tgt!=null?levelAt(lagnaAbs(),d,tgt):'',TL=(S.tab==='nama'&&d===1&&S.tempLag!=null&&S.tempLag>=0)?S.tempLag:null;
+  const psign={};S.natal.pl.forEach(p=>psign[p.abbr]=divSign(p.abs,d,m));
+  const GDIR=[1,1,1,1,1,1,1,1,-1,-1,-1,-1];let cells='';   /* R1–R8 list by degree ascending, R9–R12 descending (same as Abhaya Hora) */
+  for(let s=0;s<12;s++){
+    const gp=GP[s];
+    let plist=S.natal.pl.filter(p=>psign[p.abbr]===s).concat(s===lagSign?[{abbr:'La',abs:lagnaAbs(),ret:false}]:[]).sort((a,b)=>vargaDeg(a.abs,d)-vargaDeg(b.abs,d));if(GDIR[s]<0)plist.reverse();   // ordered by the degree shown in THIS chart
+    const chips=plist.map(p=>'<span class="gc '+PCLASS[p.abbr]+(p.ret?' rtx':'')+'" data-ab="'+p.abbr+'">'+(p.abbr==='La'?'Asc':p.ret?'('+p.abbr+')':p.abbr)+'<sup>'+Math.floor(vargaDeg(p.abs,d))+'</sup>'+dotsFor(p,d,s,lagSign)+'</span>').join('');
+    const isTgt=(tgt!=null&&s===tgt),isLag=(s===lagSign),hit=isTgt&&isLag;
+    const cls=['cell'];if(isTgt)cls.push('tgt');if(isLag)cls.push('lag');if(hit)cls.push('hit');if(s===TL)cls.push('tmp');if(isTgt&&!hit&&tlv)cls.push(LVCLS[tlv]);
+    cells+='<div class="'+cls.join(' ')+'" data-n="'+Math.min(plist.length,10)+'" data-sign="'+s+'" style="grid-row:'+gp[0]+';grid-column:'+gp[1]+'">'
+      +'<span class="rl">'+sgl(s)+'</span>'+'<span class="rn" data-h="'+houseOf(TL!=null?TL:lagSign,s)+'">'+houseOf(TL!=null?TL:lagSign,s)+'</span><div class="gchips">'+chips+'</div></div>';
+  }
+  let syncHTML='';
+  if(tgt!=null){const syn=syncStatus();
+    syncHTML='<div class="csync">'+syn.stages.map(s=>'<span class="sdot'+(s.on?' on':'')+'">D'+s.d+'</span>').join('')+'</div>'
+      +(syn.all?'<div class="cwin mono">'+fmtClock(S.baseMin+syn.mid,true)+'</div>':'');}
+  cells+='<div class="ctr"><div class="cd">D'+d+'</div><div class="cs">'+DIVNAMES[d]+' · '+sgl(lagSign)+'</div>'
+    +(TL!=null?'<div class="ctmp">Temp Lagna <b>'+SF[TL]+'</b> <button onclick="nsClearTemp()" title="Back to the birth chart numbering">✕</button></div>':(tgt!=null?'<div class="cn">→ <b>'+sgl(tgt)+'</b></div>':''))+syncHTML+'</div>';
+  host.className='sgrid'+(S.signLabels?'':' nolabel');
+  host.innerHTML=cells;
+  if(!host.__tipBound){host.__tipBound=1;
+    const pick=e=>{const t=document.getElementById('ptip'),g=e.target.closest('.gc,.ar'),c=e.target.closest('.cell');
+      if(g&&g.dataset.ab){chartInfo(g.dataset.ab);t.innerHTML=tipHTML(g.dataset.ab);}
+      else if(c){t.innerHTML=cellTipHTML(+c.dataset.sign,S.focus);}
+      else{hideTip();return;}
+      t.style.display='block';moveTip(e);};
+    host.addEventListener('mouseover',pick);host.addEventListener('mousemove',pick);host.addEventListener('mouseleave',hideTip);
+    host.addEventListener('click',e=>{pick(e);e.stopPropagation();const c=e.target.closest('.cell');if(c&&S.tab==='nama'&&S.focus===1)nsTempToggle(+c.dataset.sign);});}
+}
+function cellTipHTML(s,d){ /* house cusp for a (possibly empty) sign cell */
+  const m=S.method,lagS=divSign(lagnaAbs(),d,m),h=houseOf(lagS,s),cs=computeCusps(S.cuspMethod)||computeCusps('equal'),
+        cm=computeCusps(S.cuspMethod)?S.cuspMethod:'equal',c=cs[h-1],cu=cuspInfo(c),np=nakPada(c),dsg=divSign(c,d,m);
+  const R=(k,v)=>'<div class="trow"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';
+  return '<div class="thd">R'+h+' · '+sgl(s)+' <span class="mu">'+CUSPLAB[cm]+' cusp</span></div>'
+    +R('Cusp',fmtDM(c)+' '+sgl(cu.sign)+' · lord '+cu.lord)
+    +R('Nakṣatra',cu.nak+' · pāda '+cu.pada)
+    +R('Nak. lord',cu.nakLord)
+    +(d!==1?R('In D'+d,sgl(dsg)+' '+Math.floor(vargaDeg(c,d))+'°'):'');
+}
+function cuspForLong(abs){ /* cusp (bhava start) governing a longitude, under the active cusp method */
+  abs=mod360(abs);let m=S.cuspMethod,cs=computeCusps(m);if(!cs){m='equal';cs=computeCusps('equal');}
+  if(m==='rasi')return {cusp:signOf(abs)*30,house:houseOf(signOf(lagnaAbs()),signOf(abs)),m};
+  for(let i=0;i<12;i++){const a=cs[i],b=cs[(i+1)%12],span=mod360(b-a);if(mod360(abs-a)<span)return {cusp:a,house:i+1,m};}
+  return {cusp:cs[0],house:1,m};
+}
+const CUSPLAB={rasi:'Rāśi',equal:'Equal',sripati:'Sripati',placidus:'Placidus'};
+function tipHTML(ab){
+  const d=S.focus,m=S.method;let abs,ret=false;
+  if(ab==='La')abs=lagnaAbs();else{const q=S.natal.pl.find(x=>x.abbr===ab);if(!q)return '';abs=q.abs;ret=q.ret;}
+  const np=nakPada(abs),ds=divSign(abs,d,m),f=divSign(lagnaAbs(),d,m),h=houseOf(f,ds);
+  const ci=cuspForLong(abs),cu=cuspInfo(ci.cusp);
+  const R=(k,v)=>'<div class="trow"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';
+  return '<div class="thd '+PCLASS[ab]+'">'+FULLNAME[ab]+(ret?' <span class="mu">(R)</span>':'')+'</div>'
+    +R('D1',sgl(signOf(abs))+' '+fmtDM(abs)+' · lord '+SIGN_LORD[signOf(abs)])
+    +(d!==1?R('D'+d,sgl(ds)+' '+Math.floor(vargaDeg(abs,d))+'° · H'+h):'')
+    +R('Nakṣatra',NAK[np.idx]+' · pāda '+np.pada)
+    +R('Nak. lord',nakLord(np.idx))
+    +'<div class="sep"></div>'
+    +R('Bhāva',ci.house+'H <span class="mu">· '+CUSPLAB[ci.m]+'</span>')
+    +R('Cusp',fmtDM(cu.sign*30+cu.degIn)+' '+sgl(cu.sign)+' · lord '+cu.lord)
+    +R('Cusp nak.',cu.nak+' <span class="mu">P'+cu.pada+'</span> · '+cu.nakLord)
+    +(ab==='La'?'':(()=>{const tg=digTags(ab,d,ds,h,Math.floor(lagnaAbs()/30));return '<div class="sep"></div>'+R('Status',tg.length?tg.map(t=>'<span class="dg '+t.c+'">'+t.t+'</span> '+esc(t.ti)).join('<br>'):'none');})());
+}
+function moveTip(e){const t=document.getElementById('ptip'),pad=14,w=t.offsetWidth,hh=t.offsetHeight;
+  let x=e.clientX+pad,y=e.clientY+pad;if(x+w>innerWidth-8)x=e.clientX-w-pad;if(y+hh>innerHeight-8)y=e.clientY-hh-pad;
+  t.style.left=Math.max(8,x)+'px';t.style.top=Math.max(8,y)+'px';}
+function showTip(e,ab){const t=document.getElementById('ptip');t.innerHTML=tipHTML(ab);t.style.display='block';moveTip(e);}
+function hideTip(){document.getElementById('ptip').style.display='none';}
+function chartInfo(ab){
+  const d=S.focus,m=S.method;let abs;
+  if(ab==='La')abs=lagnaAbs();else{const q=S.natal.pl.find(x=>x.abbr===ab);if(!q)return;abs=q.abs;}
+  const np=nakPada(abs),ds=divSign(abs,d,m),f=divSign(lagnaAbs(),d,m),h=houseOf(f,ds);
+  document.getElementById('cinfo').innerHTML='<span class="nm '+PCLASS[ab]+'">'+FULLNAME[ab]+'</span>'
+    +'<b>'+sgl(signOf(abs))+' '+degI(abs)+'°</b> <span class="note">(D'+d+' '+sgl(ds)+' '+Math.floor(vargaDeg(abs,d))+'° · H'+h+')</span><br>'
+    +'<span class="note">'+NAK[np.idx]+' p'+np.pada+' · star '+nakLord(np.idx)+'</span>';
+}
+function renderBasic(){
+  const host=document.getElementById('paneBasic');if(!S.natal){host.innerHTML='<div class="empty">Paste a chart.</div>';return;}
+  const f=signOf(lagnaAbs()),tgt=targetRashi();
+  const rows=[['La',lagnaAbs(),false]].concat(ORDER.map(ab=>{const p=S.natal.pl.find(x=>x.abbr===ab);return p?[ab,p.abs,p.ret]:null;}).filter(Boolean));
+  let h='<table class="tbl"><thead><tr><th>Graha</th><th>Rāśi</th><th>Nakṣatra · pāda</th><th>Star lord</th><th>Bhāva</th></tr></thead><tbody>';
+  rows.forEach(r=>{const ab=r[0],abs=r[1],np=nakPada(abs),s=signOf(abs),h1=houseOf(f,s),isT=(tgt!=null&&s===tgt);
+    h+='<tr><td class="gl '+PCLASS[ab]+'">'+FULLNAME[ab]+'</td><td'+(isT?' class="tgt"':'')+'>'+sgl(s)+' '+degI(abs)+'°'+(r[2]?' ℞':'')+'</td><td>'+NAK[np.idx]+' · '+np.pada+'</td><td>'+nakLord(np.idx)+'</td><td>'+h1+'H</td></tr>';});
+  h+='</tbody></table><div class="note" style="margin-top:6px">Nakṣatra &amp; star lord read from each graha\u2019s D1 longitude.'+(tgt!=null?' The dashed rāśi is the target (focused name).':'')+'</div>';
+  host.innerHTML=h;
+}
+function renderCusps(){
+  const host=document.getElementById('paneCusps');
+  const methods=[['rasi','Rāśi'],['equal','Equal'],['sripati','Sripati'],['placidus','Placidus']];
+  let meth='<div class="cmeth">'+methods.map(x=>'<label class="crad"><input type="radio" name="cm" value="'+x[0]+'"'+(S.cuspMethod===x[0]?' checked':'')+' onchange="S.cuspMethod=this.value;renderCusps()"> '+x[1]+'</label>').join('')+'</div>';
+  const cusps=computeCusps(S.cuspMethod);
+  if(!cusps){host.innerHTML=meth+'<div class="note">Sripati / Placidus need the <b>Place</b> coordinates from the JHora header. Rāśi and Equal work from the Lagna alone.</div>';return;}
+  const tgt=targetRashi();
+  let h=meth+'<table class="tbl"><thead><tr><th>Bhāva</th><th>Cusp</th><th>Lord</th><th>Nakṣatra · pāda</th><th>Star lord</th></tr></thead><tbody>';
+  for(let i=0;i<12;i++){const ci=cuspInfo(cusps[i]),isT=(tgt!=null&&ci.sign===tgt);
+    h+='<tr><td class="gl">'+(i+1)+'H</td><td'+(isT?' class="tgt"':'')+'>'+fmtDM(cusps[i])+' '+sgl(ci.sign)+'</td><td>'+ci.lord+'</td><td>'+ci.nak+' · '+ci.pada+'</td><td>'+ci.nakLord+'</td></tr>';}
+  h+='</tbody></table><div class="note" style="margin-top:6px">Cusps recompute as the Lagna shifts. Rāśi = whole-sign · Equal = Lagna + 30° · Sripati = Porphyry · Placidus = semi-arc.</div>';
+  host.innerHTML=h;
+}
+function renderBtr(){
+  const host=document.getElementById('paneBtr');if(!S.natal){host.innerHTML='<div class="empty">Paste a chart.</div>';return;}
+  const tgt=targetRashi(),fn=(S.focusName>=0)?S.names[S.focusName]:null,m=S.method;
+  const cols=KEYDIV.concat(OTHERDIV);
+  let head='<div class="btrhead">';
+  if(tgt!=null)head+='<span class="tg"><span class="ring"></span>target '+sgl(tgt)+'</span><span class="der mono">'+(fn?esc(fn.raw)+' · Σ'+fn.sigma:'')+' · tap a column to open it · tap a row to set the time</span>';
+  else head+='<span class="note">Add a name and click it to set the target rāśi — matching cells light green.</span>';
+  head+='</div>';
+  let snaps='';
+  if(tgt!=null)snaps='<div class="snaps">'+STAGES.map(d=>{const tb=targetBand(d,tgt),on=currentBand(d).sign===tgt;return '<button class="snap'+(on?' on':'')+'"'+(tb?'':' disabled')+' onclick="snapTo('+d+')">D'+d+' → '+sgl(tgt)+'</button>';}).join('')+'</div>';
+  const bar='<div class="timebar"><span class="k">Time shift</span>'
+    +'<button class="step" onclick="bumpShift(-1)">−1m</button>'
+    +'<input class="mono" id="shiftIn" type="number" step="1" value="'+S.shift+'" onchange="setShift(this.value)">'
+    +'<button class="step" onclick="bumpShift(1)">+1m</button>'
+    +'<button class="btn sm" onclick="resetShift()">Reset</button>'
+    +'<span class="tt mono">new '+fmtClock(newMin(),true)+'</span></div>';
+  const c0=Math.round(effShift()),R=20,sp=scanSpan();
+  let grid='<div class="gridwrap"><table class="btrgrid"><thead><tr><th>Time</th>'
+    +cols.map(d=>'<th class="'+(KEYDIV.includes(d)?'key':'')+'" onclick="focusDiv('+d+')" title="D'+d+' '+DIVNAMES[d]+' · '+((30/d)/S.rate).toFixed(1)+' min/part">D'+d+'</th>').join('')+'</tr></thead><tbody>';
+  for(let i=-R;i<=R;i++){
+    const o=c0+i,tm=S.baseMin+o,isCur=(i===0),isOrig=(o===0),la=lagnaAbsAt(o);
+    const row=cols.map(d=>({sgn:divSign(la,d,m),lv:tgt!=null?levelAt(la,d,tgt):''}));
+    const ok=tgt!=null&&o>=sp.lo&&o<=sp.hi&&STAGES.every(d=>levelAt(la,d,tgt));
+    grid+='<tr class="'+(isCur?'cur':'')+(o<sp.lo||o>sp.hi?' out':'')+(isOrig?' orig':'')+'" onclick="setEff('+o+')"><td class="tm mono">'+fmtClock(tm,false)+(ok?'<span class="wk" title="D9, D27 and D60 all tie to the target at this minute">◆</span>':'')+'</td>'
+      +row.map(c=>'<td class="'+LVCLS[c.lv]+'"'+(c.lv?' title="'+LVTIP[c.lv]+'"':'')+'>'+sgl(c.sgn)+(c.lv?'<sup>'+LVSUP[c.lv]+'</sup>':'')+'</td>').join('')+'</tr>';
+  }
+  grid+='</tbody></table></div>';
+  host.innerHTML=head+ruleUI(tgt)+snaps+bar+grid;
+  const cur=host.querySelector('tr.cur'),gw=host.querySelector('.gridwrap');if(cur&&gw)gw.scrollTop=Math.max(0,cur.offsetTop-gw.clientHeight/2);
+}
+function setEff(o){S.shift=Math.round((o-S.rot*120)*10)/10;render();}
+function setRule(k,v){if(k==='method'){setMethod(v);return;}S.rule[k]=v;render();}
+function ruleUI(tgt){
+  const seg=(k,opts)=>'<span class="seg">'+opts.map(o=>'<button class="'+((k==='method'?S.method:S.rule[k])===o[0]?'on':'')+'" title="'+o[2]+'" onclick="setRule(\''+k+'\',\''+o[0]+'\')">'+o[1]+'</button>').join('')+'</span>';
+  const h='<div class="rulebar"><span class="k">Scheme</span>'
+    +seg('method',[['cyclic','Cyclic','Cyclic (Parivṛtti): D60 counted straight round the zodiac. D9 and D27 are identical in both schemes.'],['classical','Classic','Classical (Parāśara): D60 and the other divisions follow the odd/even-sign rules. D9 and D27 are identical in both schemes.']])
+    +'<span class="k">Rule</span>'
+    +seg('mode',[['strict','Strict','Strict: the name rāśi must hold the Asc (1H) or the Asc lord (1L), in D9, D27 and D60 together.'],['relaxed','Relaxed','Relaxed: if strict fails, also accept the other Asc, or a graha in the name rāśi that is 1/5/9 from the Asc.']])
+    +'<span class="k">Asc</span>'
+    +seg('ref',[['varga','Varga Asc','The divisional chart’s own Lagna defines 1H and 1L (default).'],['d1','D1 Asc','The Rāśi-chart Lagna sign defines 1H; its lord is read where it sits in each varga.']])+'</div>';
+  if(tgt==null)return h;
+  return h+verdictHTML(tgt)
+    +'<div class="legend" style="margin:0 0 6px"><i><span class="sw hit"></span>1H · Asc in target</i><i><span class="sw pot"></span>1L · Asc lord in target</i><i><span class="sw rx"></span>relaxed · A other Asc, T trine planet</i><i>◆ D9·D27·D60 all tie</i></div>'
+    +'<div class="note" style="margin-bottom:8px"><b>Scan:</b> '+scanTxt()+' · <b>Plain words:</b> the name’s sign should be where the Asc is, or where the Asc’s lord sits (★ = both). If nothing fits, Relaxed also accepts the other Asc doing the same, or a graha in the name’s sign that is 1/5/9 from the Asc. <i>Research rule, not classical.</i> Windows are ranked by closeness to the recorded time.</div>';
+}
+function verdictHTML(tgt){
+  const W=computeWindows(tgt),rx=(S.rule.mode==='relaxed'),rule=rx?'Relaxed':'Strict';
+  if(!W.length)return '<div class="verdict warn"><span class="vk">'+rule+'</span><span class="win">No alignment in '+(RULES.span==null?'±'+RULES.range+' min':'the current Navāṁśa'+(RULES.span?' ±'+RULES.span:''))+'</span>'
+    +'<span class="sub">D9, D27 and D60 never tie to '+sgl(tgt)+' together in this span.</span>'
+    +(rx?'<span class="sub">Try the other Asc, or widen the scan span in Settings.</span>':'<button class="btn sm" style="margin-left:auto" onclick="setRule(\'mode\',\'relaxed\')">Try Relaxed</button>')+'</div>';
+  const rank=w=>Math.abs(w.mid)+w.tier*RULES.tierPenalty,L=W.slice().sort((a,b)=>rank(a)-rank(b)),b=L[0];
+  const dl=w=>(w.mid>=0?'+':'−')+Math.abs(w.mid).toFixed(1)+' min';
+  const lvTxt=w=>STAGES.map((d,i)=>'D'+d+' '+LVNAME[w.lv[i]]).join(' · ');
+  const vc=b.tier===0?'aligned':(b.tier===1?'mixed':'rlx');
+  let h='<div class="verdict '+vc+'"><span class="vk">Recommended · '+rule+'</span><span class="win mono">'+fmtClock(S.baseMin+b.a,true)+' – '+fmtClock(S.baseMin+b.b,true)+'</span>'
+    +'<span class="sub">centre <b class="mono">'+fmtClock(S.baseMin+b.mid,true)+'</b> · '+dl(b)+' from recorded · '+(b.b-b.a).toFixed(1)+' min wide · '+lvTxt(b)+'</span>'
+    +'<button class="btn sm pri" style="margin-left:auto" onclick="setEff('+(Math.round(b.mid*10)/10)+')">Set time</button></div>';
+  if(L.length>1)h+='<div class="snaps">'+L.slice(1,7).map(w=>'<button class="snap'+(w.tier===0?' on':w.tier===1?' pot':' rx')+'" title="'+lvTxt(w)+'" onclick="setEff('+(Math.round(w.mid*10)/10)+')">'+fmtClock(S.baseMin+w.mid,true)+' · '+dl(w)+'</button>').join('')+'</div>';
+  return h;
+}
+
+/* ============ Nāma rāśi scoring: which sign, taken as the Lagna, gives this chart its strongest life-critical houses ============
+   Research rule, not classical. Planets stay where the chart has them; only the Lagna (the name rāśi) is tried in all 12 signs.
+   Every knob lives in NS (and Settings). Houses are whole-sign from the candidate Lagna. */
+const NS={
+  w:[100,35,6,12,60,25,20,0,15,45,10,0],                       // importance of bhava 1..12: ladder 1 › 5 › 10 › 2 › 6, then 7 and the rest (8 and 12 not scored)
+  syn:[[1,10,40],[1,5,35],[1,2,25],[1,6,20],[5,10,25],[2,10,20],[5,2,15]],   // lord pairs that should co-operate: [bhavaA, bhavaB, weight]
+  tie:1, bands:[75,60,45], nodes:false,                          // grade cut-offs A/B/C · tie bucket · count Rahu/Ketu
+  k:0.6, lordW:1.5, sqHalf:0.5, digW:0.5, lordShare:0.6,        // k = neutral lean · lord's own spot = 1.5 planets · square helps at half strength (only if no trine) · each green/red status dot on the lord = 0.5 (max 2 dots) · lord view 60% / house view 40%
+  body:{ok:1,heat:2},                                           // Step 1: planets pressing on the Asc / its lord (6/8/12 away): up to 1 acceptable, 2 = heat, more = painful
+  sets:{dus:[6,8,12],trine:[1,5,9],square:[4,7,10],core:[1,5,10,2,6,7],pull:[6,8],weak:[2,12]},   // bhava groups: pressure houses · help houses · consolation houses · core bhavas · lords that pull apart · lords weakly linked
+  coop:{pull:-1,weak:-.5,trine:1,square:.5},                     // value of two lords' relation by distance
+  gradeWords:['Strong','Good','Fair','Mixed'],
+  link:{on:['1H','1L','dispL','aspH','aspL','dispH','dispC','trH','trL']},   // ties between the name sign and the birth Asc / Asc lord that get flagged (not scored)
+  func:{on:true,good:[1,5,9],bad:[3,6,8,12],press:{malefic:1.33,mixed:1,benefic:.67},help:{malefic:.75,mixed:1,benefic:1}},   // functional nature from the candidate Lagna: lord of good houses = benefic, lord of bad houses = malefic, else mixed. press / help = how much a planet counts when it presses / helps
+  joinedHouses:[1],   // bhavas where a 6/8/12 lord sitting with the house lord adds one pressure (1 = the Asc lord only)
+  conj:{byDegree:true,behind:12,ahead:1},   // a planet in the lord's own sign: behind it in degree counts as this many houses away (12 = presses), ahead of it as this many (1 = helps)
+  sh:{on:true,pillars:[1,4],dblN:2,dblAsp:'lord',asp:{Mars:[3,7],Jupiter:[4,8],Saturn:[2,9]}},   // strongest-lagna layer (SantanaHora): pillar lords 1L (mind) and 4L (heart) must co-operate with each bhava lord; dblN lords of 6/8/12 on a bhava fail it. dblAsp: 'lord' = aspects on the bhava lord count, 'both' = aspects on the bhava sign too. asp = extra graha aspects as sign offsets (every graha also sees the 7th)
+  ladder:[12,6,3,11,10,7,2,8,9,5,4],   // childbirth-style ladder: bhavas are let go in this order, the 1st never; the rung = how many bhavas are still good when the ones let go are set aside (12 = all good). Used only to separate signs the score and tie-breakers leave level
+  mustDefault:[1],                                              // Self is always a must-have
+  presets:{                                                     // exitAt = a sign with this many planets pressing on its Asc / Asc lord leaves the list at Step 1 · oppW = how much 6/8/12 pressure counts · synShare = weight of "lords co-operate" · pass = area states that satisfy a must-have
+    ideal:   {label:'Ideal',   ba:{lagDus:[],l1Node:{Rahu:false,Ketu:false},maxDus:1}, sh:{pairs:2,l1:'fail',dbl:'fail',node:{Rahu:'fail',Ketu:'fail'}}, oppW:1,   synShare:.25, exitAt:2, pass:['sup'], lagRule:'neutral'},
+    moderate:{label:'Moderate',ba:{lagDus:[6],l1Node:{Rahu:true,Ketu:false},maxDus:2}, sh:{pairs:1,l1:'fail',dbl:'fail',node:{Rahu:'warn',Ketu:'fail'}}, oppW:.75, synShare:.25, exitAt:3, pass:['sup','held','open'], lagRule:'lagna'},
+    relaxed: {label:'Relaxed', ba:{lagDus:[6,8,12],l1Node:{Rahu:true,Ketu:true},maxDus:3}, sh:{pairs:0,l1:'fail',dbl:'fail',node:{Rahu:'warn',Ketu:'fail'}}, oppW:.5,  synShare:.15, exitAt:99, pass:['sup','held','open','opp'], lagRule:'lagna'}}
+};
+const DUS=NS.sets.dus,SUPH=NS.sets.trine,SQR=NS.sets.square,KEYH=NS.sets.core;
+const relH=(a,b)=>((b-a+12)%12)+1;                              // house of sign b counted from sign a
+const nsPl=()=>S.natal.pl.filter(p=>NS.nodes||(p.abbr!=='Ra'&&p.abbr!=='Ke'));
+const ord=n=>n+(['th','st','nd','rd'][(n%10>3||(n>10&&n<14))?0:n%10]);
+const NS_EX={Su:0,Mo:1,Ma:9,Me:5,Ju:3,Ve:11,Sa:6},NS_DB={Su:6,Mo:7,Ma:3,Me:11,Ju:9,Ve:5,Sa:0},
+  NS_OWN={Su:[4],Mo:[3],Ma:[0,7],Me:[2,5],Ju:[8,11],Ve:[1,6],Sa:[9,10]},
+  NS_MT={Su:[4,0,20],Mo:[1,3,30],Ma:[0,0,12],Me:[5,15,20],Ju:[8,0,10],Ve:[6,0,15],Sa:[10,0,20]},   // sign, from°, to°
+  NS_DG={Su:10,Ma:10,Mo:4,Ve:4,Me:1,Ju:1,Sa:7},                                                     // house of directional strength
+  NS_PB=[21,14,18,8,19,9,24,11,23,14,19,9],
+  NS_MB={Su:[20,9,12,6,8,24,16,17,22,2,3,23],Mo:[26,12,13,25,24,11,26,14,13,25,5,12],Ma:[19,28,25,23,29,28,14,21,2,15,11,6],Me:[15,14,13,12,8,18,20,10,21,22,7,5],Ju:[19,29,12,27,6,4,13,10,17,11,15,28],Ve:[28,15,11,17,10,13,4,6,27,12,29,19],Sa:[10,4,7,9,12,16,3,18,28,14,13,15],Ra:[14,13,12,11,24,23,22,21,10,20,18,8]},
+  NS_CB={Mo:[12,12],Ma:[17,17],Me:[14,12],Ju:[11,11],Ve:[10,8],Sa:[15,15]},
+  NS_DD={1:[6,9],2:[8,11],3:[4,9],4:[1,10],5:[2,5],6:[0,4],7:[3,8],8:[2,5],9:[4,7],10:[4,7],11:[8,11],12:[6,9],13:[1,4],14:[2,5,8,11]};
+const nsSep=(a,b)=>{const d=Math.abs(a-b)%360;return d>180?360-d:d;};
+/* Dignity & status tags — same set and meaning as the green / red dots in Abhaya Hora. g = favourable, r = unfavourable. */
+function digTags(ab,d,sg,hs,asc){
+  const q=S.natal.pl.find(x=>x.abbr===ab),out=[];if(!q||ab==='La')return out;
+  const G=(t,ti)=>out.push({t,c:'g',ti}),R=(t,ti)=>out.push({t,c:'r',ti}),sgn=Math.floor(q.abs/30),dg=q.abs%30;
+  if(NS_EX[ab]!==undefined){const mt=NS_MT[ab];
+    if(NS_EX[ab]===sg)G('Ex','Exalted');else if(NS_DB[ab]===sg)R('Db','Debilitated');
+    else if(d===1&&mt[0]===sg&&dg>=mt[1]&&dg<mt[2])G('Mt','Moolatrikona');else if(NS_OWN[ab].includes(sg))G('Own','Own sign');}
+  if(hs&&NS_DG[ab]===hs)G('Dg','Digbala: strong in the '+ord(hs)+' house');
+  const vg=(d===1||d===9)&&divSign(q.abs,9,S.method)===sgn,pb=d===1&&dg>=NS_PB[sgn]-1&&dg<NS_PB[sgn];
+  if(vg&&pb)G('Vg·PB','Vargottama and Pushkara Bhaga');else{if(vg)G('Vg','Vargottama (same sign in D9)');if(pb)G('PB','Pushkara Bhaga');}
+  if(d===1){
+    if(NS_MB[ab]&&Math.abs(dg-NS_MB[ab][sgn])<=1)R('MB','Mrityu Bhaga (fatal degree)');
+    const sun=S.natal.pl.find(x=>x.abbr==='Su');
+    if(sun&&NS_CB[ab]&&nsSep(q.abs,sun.abs)<=NS_CB[ab][q.ret?1:0])R('Cb','Combust (too close to the Sun)');
+    const WAR=['Ma','Me','Ju','Ve','Sa'];
+    if(WAR.includes(ab)&&S.natal.pl.some(x=>x.abbr!==ab&&WAR.includes(x.abbr)&&nsSep(q.abs,x.abs)<1))R('GY','Graha yuddha (planetary war)');
+    const mo=S.natal.pl.find(x=>x.abbr==='Mo');
+    if(sun&&mo){const t=Math.floor((((mo.abs-sun.abs)%360+360)%360)/12)+1,dd=NS_DD[((t-1)%15)+1];if(dd&&dd.includes(sgn))R('Dd','Dagdha rashi (burnt sign for the birth tithi)');}
+    if(asc!=null){const h9=relH(asc,divSign(q.abs,9,S.method));if(DUS.includes(h9))R('D9·'+h9,'Navamsa sign is the '+ord(h9)+' from the Asc');}
+  }
+  return out;
+}
+const ST_RANK={opp:0,open:1,held:2,sup:3},ST_WORD={sup:'Supported',held:'Held',open:'Open',opp:'Opposed'};
+const nsP=()=>NS.presets[S.nsPre]||NS.presets.moderate;
+const nsTouched=()=>Object.keys(S.nsIgn).length>0||[1,2,3,4,5,6,7,8,9,10,11,12].some(X=>!!S.nsMust[X]!==NS.mustDefault.includes(X));
+const nsSt=(tr,sq,op,w)=>{const sup=tr>0?tr:sq*NS.sqHalf;return op*w>sup?'opp':tr>0?'sup':sq>0?'held':'open';};
+/* One area (house X of the candidate Lagna s), read two ways. LORD view (first, he is the doer): where the lord sits and who is around the lord.
+   HOUSE view: who is around the house itself. Help = planets 1/5/9 away; squares 4/7/10 count only when no trine helps; pressure = 6/8/12 away. */
+function nsNature(name,s){const F=NS.func;if(!F.on)return 'mixed';const hs=[];for(let X=1;X<=12;X++)if(SIGN_LORD[(s+X-1)%12]===name)hs.push(X);
+  if(!hs.length)return 'mixed';if(hs.some(h=>F.good.includes(h)))return 'benefic';if(hs.some(h=>F.bad.includes(h)))return 'malefic';return 'mixed';}
+function nsPickSign(x){S.namaSel=x;S.tempLag=x;renderNama();renderChart();}
+function nsTempToggle(x){if(S.tempLag===x)S.tempLag=null;else{S.tempLag=x;S.namaSel=x;}renderNama();renderChart();}
+function nsClearTemp(){S.tempLag=null;renderChart();}
+const nsPlTag=(pl,nat)=>pl+(nat&&nat!=='mixed'?' ('+nat+')':'');
+function nsHouse(s,X){
+  const sg=(s+X-1)%12,lord=SIGN_LORD[sg],lp=S.natal.pl.find(p=>p.name===lord),pls=nsPl(),dist=relH(sg,lp.sign),P=nsP();
+  const cls=d=>SUPH.includes(d)?0:SQR.includes(d)?1:DUS.includes(d)?2:3;
+  const mk=()=>({c:[0,0,0],n:[[],[],[]]}),LV=mk(),HV=mk();
+  const add=(V,k,w,pl,txt)=>{if(k<3){const nat=pl?nsNature(pl,s):'',f=(pl&&NS.func.on)?(NS.func[k===2?'press':'help'][nat]??1):1;V.c[k]+=w*f;V.n[k].push({pl,txt,nat});}};
+  /* Lord good from the Lagna (1/4/5/7/9/10) but 6/8/12 from its own house. 'neutral': the two cancel, the placement adds nothing. 'lagna': the own-house count is not checked, the Lagna placement counts. */
+  const fl=relH(s,lp.sign),mix=DUS.includes(dist)&&cls(fl)<2?P.lagRule:'';
+  if(mix!=='neutral')add(LV,cls(mix?fl:dist),NS.lordW,null,lord+' itself sits '+(mix?ord(fl)+' from the Asc':ord(dist)+' from its own house'));
+  pls.forEach(q=>{ if(q.name===lord)return;
+    let dl=relH(lp.sign,q.sign),how=ord(dl)+' from the lord';
+    if(dl===1&&NS.conj.byDegree){const bh=(q.abs%30)<(lp.abs%30);dl=bh?NS.conj.behind:NS.conj.ahead;how=bh?'same sign, behind the lord in degree':'same sign, ahead of the lord in degree';}
+    add(LV,cls(dl),1,q.name,q.name+' ('+how+')');
+    if(NS.joinedHouses.includes(X)&&q.sign===lp.sign&&DUS.some(h=>SIGN_LORD[(s+h-1)%12]===q.name))add(LV,2,1,q.name,q.name+' (rules a 6/8/12 house and sits with the lord)');
+    const dh=relH(sg,q.sign);add(HV,cls(dh),1,q.name,q.name+' ('+ord(dh)+' from the house)'); });
+  const tags=digTags(lp.abbr,1,lp.sign,relH(s,lp.sign),s),ng=tags.filter(t=>t.c==='g').length,nr=tags.filter(t=>t.c==='r').length;
+  if(NS.digW>0){if(ng)add(LV,0,Math.min(ng,2)*NS.digW,null,'dignity of '+lord+': '+tags.filter(t=>t.c==='g').map(t=>t.t).join(', '));
+                if(nr)add(LV,2,Math.min(nr,2)*NS.digW,null,'weak status of '+lord+': '+tags.filter(t=>t.c==='r').map(t=>t.t).join(', '));}
+  const view=V=>{const tr=V.c[0],sq=V.c[1],op=V.c[2],sup=tr>0?tr:sq*NS.sqHalf;return {tr,sq,op,sup,n:V.n,h:(sup+NS.k)/(sup+op*P.oppW+2*NS.k),st:nsSt(tr,sq,op,P.oppW),truth:nsSt(tr,sq,op,1)};};
+  const lv=view(LV),hv=view(HV),tr=lv.tr+hv.tr,sq=lv.sq+hv.sq,op=lv.op+hv.op;
+  return {X,sg,lord,lab:lp.abbr,ls:lp.sign,dist,mix,fromLag:fl,LV:lv,HV:hv,tr,sq,op,tags,
+    h:NS.lordShare*lv.h+(1-NS.lordShare)*hv.h,st:nsSt(tr,sq,op,P.oppW),truth:nsSt(tr,sq,op,1),w:NS.w[X-1]||0};
+}
+function nsEval(s,client){
+  const P=nsP(),H=[];for(let X=1;X<=12;X++)H.push(nsHouse(s,X));
+  const ign=client?S.nsIgn:{},must=client?[1,2,3,4,5,6,7,8,9,10,11,12].filter(X=>S.nsMust[X]):NS.mustDefault,wt=x=>ign[x.X]?0:x.w;
+  const W=H.reduce((a,x)=>a+wt(x),0)||1,Hn=H.reduce((a,x)=>a+wt(x)*x.h,0)/W;
+  let sw=0,sv=0;const SP=[];
+  NS.syn.forEach(([a,b,w])=>{if(ign[a]||ign[b])return;const A=H[a-1],B=H[b-1];if(A.lord===B.lord){SP.push({a,b,w,same:true,v:0,k:'same'});return;}
+    const d1=relH(A.ls,B.ls),d2=relH(B.ls,A.ls),hit=a=>a.includes(d1)||a.includes(d2);
+    const k=hit(NS.sets.pull)?'pull':hit(NS.sets.weak)?'weak':(d1===1||SUPH.includes(d1))?'trine':SQR.includes(d1)?'square':'neutral',v=NS.coop[k]||0;
+    sw+=w;sv+=w*v;SP.push({a,b,w,d1,v,k});});
+  const Sn=sw?0.5+0.5*sv/sw:0.5,score=100*((1-P.synShare)*Hn+P.synShare*Sn);
+  const fail=must.filter(X=>!P.pass.includes(H[X-1].st)),alerts=[...new Set(KEYH.concat(must))].filter(X=>!ign[X]&&H[X-1].truth==='opp').sort((a,b)=>a-b);
+  const l1=H[0].ls,lord1=H[0].lord,disp=SIGN_LORD[l1],dp=S.natal.pl.find(p=>p.name===disp);
+  const tb1=nsPl().filter(q=>q.name!==lord1&&DUS.includes(relH(l1,q.sign))).length;                 // tie-break 1: planets in 6/8/12 from the Lagna lord
+  const tb2=(disp===lord1)||!DUS.includes(relH(l1,dp.sign));                                        // tie-break 2: its own ruler not in 6/8/12 from it
+  const tb3=!S.natal.pl.some(p=>(p.abbr==='Ra'||p.abbr==='Ke')&&p.sign===l1);                       // tie-break 3: not joined by Rahu / Ketu
+  /* Rahu/Ketu in the Asc sign: the sign is considered only if no other planet opposes the 1st house and the Asc lord is not in 6/8/12 from it */
+  const nodesIn=S.natal.pl.filter(p=>(p.abbr==='Ra'||p.abbr==='Ke')&&p.sign===s).map(p=>p.name),nOpp=[...new Set(H[0].HV.n[2].filter(i=>i.pl&&i.pl!=='Rahu'&&i.pl!=='Ketu').map(i=>i.pl))],nLord=DUS.includes(relH(s,l1)),
+    nodeLag=nodesIn.length?{nodes:nodesIn,opp:nOpp,lordBad:nLord,block:nOpp.length>0||nLord}:null;
+  /* Bhava Analysis lagna gates (limits per mode in NS.presets[..].ba): a 6/8/12 lord in the Asc, the Asc lord with a node, too many planets in 6/8/12 from the Asc */
+  const BA=P.ba,main7=S.natal.pl.filter(p=>p.abbr!=='Ra'&&p.abbr!=='Ke'),baGate=[];
+  if(BA){main7.filter(p=>p.sign===s).forEach(p=>[6,8,12].forEach(h=>{if(SIGN_LORD[(s+h-1)%12]===p.name&&!BA.lagDus.includes(h))baGate.push(p.name+' ('+h+'L) in the Asc');}));
+    S.natal.pl.filter(p=>(p.abbr==='Ra'||p.abbr==='Ke')&&p.sign===l1&&!BA.l1Node[p.name]).forEach(p=>baGate.push('Asc lord with '+p.name));
+    const dc=main7.filter(p=>DUS.includes(relH(s,p.sign))).length;if(dc>BA.maxDus)baGate.push(dc+' planets in 6/8/12 from the Asc (limit '+BA.maxDus+')');}
+  /* Strongest-lagna layer (ported from SantanaHora; limits in NS.sh and P.sh): for every bhava the pillar lords (1L, 4L) must co-operate with its lord, and 2+ lords of 6/8/12 on it (in it, with its lord, or aspecting its lord) fail it. For the Asc: its lord in 6/8/12 from it, or a node in it, fail it. */
+  const SHL=NS.sh,SHm=P.sh,shX=[],shWarn=[],shF={};
+  if(SHL.on&&SHm){
+    const pos=n=>(S.natal.pl.find(p=>p.name===n)||{}).sign,lordX=x=>SIGN_LORD[(s+x-1)%12],mal=p=>DUS.some(k=>lordX(k)===p),M7=['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'];
+    const asp=(p,tg)=>{const sp=pos(p);if(sp==null)return false;const o=((tg-sp)%12+12)%12;return o===6||(SHL.asp[p]||[]).includes(o);};
+    const kTxt={same:'same planet',trine:'together or trine',square:'square',neutral:'neutral',weak:'2nd/12th apart',pull:'6th/8th apart'};
+    for(let X=1;X<=12;X++){const lord=lordX(X),sgX=(s+X-1)%12,ls=pos(lord),fails=[];
+      const prs=X===1?[]:SHL.pillars.filter(k=>k!==X).map(k=>{const a=lordX(k),b=lord;let kk;
+        if(a===b)kk='same';else{const d1=relH(pos(a),pos(b)),d2=relH(pos(b),pos(a)),hit=z=>z.includes(d1)||z.includes(d2);kk=hit(NS.sets.pull)?'pull':hit(NS.sets.weak)?'weak':(d1===1||SUPH.includes(d1))?'trine':SQR.includes(d1)?'square':'neutral';}
+        const v=kk==='same'?NS.coop.trine:(NS.coop[kk]||0);return {k,a,b,v,kk,t:k+'L '+a+' and '+X+'L '+b+': '+kTxt[kk]};});
+      const g=prs.filter(q=>q.v>0).length,need=Math.min(SHm.pairs,prs.length);
+      if(X>1&&g<need)fails.push(need>=2?'Not both pillar lords ('+SHL.pillars.join('L, ')+'L) are well placed to the '+X+'L':'Neither pillar lord ('+SHL.pillars.join('L, ')+'L) is well placed to the '+X+'L');
+      const fl=M7.filter(p=>p!==lord&&mal(p)&&(pos(p)===sgX||pos(p)===ls||asp(p,ls)||(SHL.dblAsp==='both'&&asp(p,sgX))));
+      if(fl.length>=SHL.dblN)(SHm.dbl==='fail'?fails:shWarn).push('Double malefics on the '+ord(X)+': '+fl.join(', '));
+      if(X===1){const lh=relH(s,ls);if(DUS.includes(lh))(SHm.l1==='fail'?fails:shWarn).push('Asc lord '+lord+' is '+ord(lh)+' from the Asc');
+        ['Rahu','Ketu'].forEach(n=>{const lv=SHm.node[n];if(lv&&lv!=='ok'&&pos(n)===s)(lv==='fail'?fails:shWarn).push(n+' in the Asc');});}
+      if(fails.length)shF[X]=fails;shX.push({X,prs,fl,fails});}
+    (shF[1]||[]).forEach(t=>{if(!baGate.includes(t))baGate.push(t);});
+    must.forEach(X=>{if(X>1&&shF[X]&&!fail.includes(X))fail.push(X);});
+  }
+  const a=H[0],NODE=n=>n==='Rahu'||n==='Ketu',bodyAll=[...new Set(a.HV.n[2].concat(a.LV.n[2]).filter(i=>i.pl).map(i=>i.pl))],bodyP=bodyAll.filter(n=>!NODE(n)),bodyNodes=bodyAll.filter(NODE),
+    bodyN=bodyP.length,bodyW=Math.round(100*bodyP.reduce((t,n)=>t+(NS.func.on?(NS.func.press[nsNature(n,s)]??1):1),0))/100,bodyPT=bodyP.map(n=>nsPlTag(n,nsNature(n,s))),bodyLvl=bodyW<=NS.body.ok?'ok':bodyW<=NS.body.heat?'heat':'pain',
+    joined=a.LV.n[2].filter(i=>i.pl&&/rules a 6\/8\/12/.test(i.txt)).map(i=>({pl:i.pl,h:DUS.filter(h=>SIGN_LORD[(s+h-1)%12]===i.pl).join('/')})),
+    exit=bodyW>=P.exitAt||(joined.length>=2&&P.exitAt<99)||!!(nodeLag&&nodeLag.block)||baGate.length>0,bodyClean=bodyN===0&&!bodyNodes.length&&tb3;
+  /* Ladder rung: a bhava is good when its state is one the mode accepts (P.pass) or the client ignores it; the 1st must also clear Step 1. Rung = most bhavas kept with the ladder's let-go order applied */
+  const good=H.map((x,i)=>i===0?(!exit&&P.pass.includes(x.st)):((!!ign[x.X]||P.pass.includes(x.st))&&!(shF[x.X]&&!ign[x.X])));let rung=0;
+  for(let n=12;n>=1;n--){const g=NS.ladder.slice(0,12-n);if([1,2,3,4,5,6,7,8,9,10,11,12].filter(k=>!g.includes(k)).every(k=>good[k-1])){rung=n;break;}}
+  const roles={};H.forEach(x=>{if(x.w<=0||ign[x.X])return;[x.LV,x.HV].forEach(v=>[[0,'sup'],[1,'sq'],[2,'opp']].forEach(([k,t])=>v.n[k].forEach(it=>{if(!it.pl)return;(roles[it.pl]=roles[it.pl]||{sup:new Set(),sq:new Set(),opp:new Set()})[t].add(x.X);})));});
+  return {s,H,SP,Hn,Sn,score,W,wt:H.map(wt),fail,alerts,ok:!fail.length&&!exit,exit,good,rung,sh:shX,shWarn,fam:famEval(s),bodyN,bodyW,bodyPT,bodyLvl,bodyNodes,nodeLag,baGate,joined,tb1,tb2,tb3,lord1,bodyClean,bodyP,roles};
+}
+const nsExitWhy=r=>{const o=[];if(r.nodeLag&&r.nodeLag.block)o.push(r.nodeLag.nodes.join(' / ')+' in the Asc'+(r.nodeLag.opp.length?', 1st house also opposed by '+r.nodeLag.opp.join(', '):'')+(r.nodeLag.lordBad?', Asc lord in 6/8/12':''));(r.baGate||[]).forEach(t=>o.push(t));return o.join('; ');};
+const scOf=r=>r.score;
+function nsRank(client){const R=[];for(let s=0;s<12;s++)R.push(nsEval(s,client));
+  const fm=r=>FAM.rank&&r.fam&&r.fam.must?1:0,fs=r=>FAM.rank&&r.fam?r.fam.sc:0;   /* family: a must-pass failure moves a sign down; the family score separates signs the score and tie-breakers leave level */
+  R.sort((a,b)=>(b.ok-a.ok)||(a.exit-b.exit)||(fm(a)-fm(b))||Math.floor(b.score/NS.tie)-Math.floor(a.score/NS.tie)||a.tb1-b.tb1||(b.tb2-a.tb2)||(b.tb3-a.tb3)||(fs(b)-fs(a))||(b.rung-a.rung)||b.score-a.score||a.s-b.s);
+  R.forEach((r,i)=>r.rank=i+1);return R;}
+/* Cherry on top, not scored: the name sign is the birth Asc sign (1H), the sign of the Asc lord (1L), or in trine to either. */
+/* Name-to-Asc ties. Every tie in NS.link.on is checked; the first in that order is the chip, all are listed in the tip. Not scored. */
+const NS_LINKTXT={'1H':['1H','the name sign is the birth Asc sign'],'1L':['1L','the Asc lord sits in the name sign (conjunct there)'],'dispL':['Lord = 1L','the name sign is ruled by the Asc lord itself'],'aspH':['Aspects 1H','the name sign aspects the birth Asc sign'],'aspL':['Aspects 1L','the name sign aspects the sign of the Asc lord'],'dispH':['Lord in 1H','the name sign lord (dispositor) sits in the birth Asc sign'],'dispC':['Lord with 1L','the name sign lord (dispositor) sits with the Asc lord'],'trH':['Trine 1H','the name sign is a trine from the birth Asc sign'],'trL':['Trine 1L','the name sign is a trine from the Asc lord sign']};
+function nsAspect(a,b){if(a===b)return false;const t=a%3,u=b%3;if(t===0)return u===1&&b!==(a+1)%12;if(t===1)return u===0&&b!==(a+11)%12;return u===2;}
+function nsLinks(s){const na=Math.floor(lagnaAbs()/30),l1=S.natal.pl.find(p=>p.name===SIGN_LORD[na]);if(!l1)return [];
+  const dl=S.natal.pl.find(p=>p.name===SIGN_LORD[s]),TR=SUPH.filter(h=>h>1),hit={
+  '1H':s===na,'1L':s===l1.sign,dispL:SIGN_LORD[s]===l1.name&&s!==l1.sign,aspH:nsAspect(s,na),aspL:nsAspect(s,l1.sign),
+  dispH:!!dl&&dl.sign===na&&s!==na,dispC:!!dl&&dl.name!==l1.name&&dl.sign===l1.sign,trH:TR.includes(relH(na,s)),trL:TR.includes(relH(l1.sign,s))};
+  return NS.link.on.filter(k=>hit[k]);}
+function nsLink(s){const a=nsLinks(s);return a.length?NS_LINKTXT[a[0]][0]+(a.length>1?' +'+(a.length-1):''):'';}
+function nsLinkTip(s){const a=nsLinks(s);return a.length?'<div class="th">Name tie to the birth Asc</div>'+a.map(k=>'<div class="tg">✓ '+NS_LINKTXT[k][0]+'</div><div class="tm">'+NS_LINKTXT[k][1]+'</div>').join('')+'<div class="tm">A bonus signpost, not scored.</div>':'';}
+const nsAttr=t=>String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/\n/g,'&#10;');
+/* What is under the hood of one mark / score: short, plain, coloured */
+function nsWhy(r,X){const x=r.H[X-1],nm=(V,k)=>V.n[k].filter(i=>i.pl).map(i=>esc(nsPlTag(i.pl,i.nat))+(/rules a 6\/8\/12/.test(i.txt)?' <span class="tm">rules '+DUS.filter(h=>SIGN_LORD[(r.s+h-1)%12]===i.pl).join('/')+', sits with the lord</span>':'')).join(', '),
+    ln=(lab,V)=>{const a=nm(V,0),b=nm(V,2);return '<div><b>'+lab+'</b> '+(a?'<span class="tg">helped by '+a+'</span> ':'')+(b?'<span class="tr">pressed by '+b+'</span>':'')+(a||b?'':'<span class="tm">nothing around</span>')+'</div>';},
+    sq=nm(x.LV,1)||nm(x.HV,1),why={sup:'Help beats pressure.',held:'Only a square backs it.',open:'Nothing helps, nothing presses.',opp:'Pressure is bigger than help.'};
+  return '<div class="th">'+AREA[X]+' (bhava '+X+') · '+ST_WORD[x.truth]+'</div>'
+   +ln('Lord '+esc(x.lord)+' in '+SF[x.ls],x.LV)+ln('House '+SF[x.sg],x.HV)
+   +(sq&&!x.tr?'<div class="tm">Squares only: '+sq+'</div>':'')
+   +(x.mix?'<div class="tm">'+esc(x.lord)+' is '+ord(x.fromLag)+' from the Asc but '+ord(x.dist)+' from its house: '+(x.mix==='neutral'?'neutral, the placement adds nothing.':'judged from the Asc only.')+'</div>':'')
+   +'<div class="tm">'+why[x.truth]+' Strength '+Math.round(x.h*100)+'% = lord '+Math.round(NS.lordShare*100)+'% + house '+Math.round((1-NS.lordShare)*100)+'%.</div>'
+   +(x.tags.length?'<div class="tm">'+esc(x.lord)+' status: '+x.tags.map(t=>t.t).join(' ')+'</div>':'')
+   +shWhy(r,X);}
+function shWhy(r,X){const z=r.sh&&r.sh[X-1];if(!z)return '';let o='';
+  if(z.prs.length)o+='<div><b>Pillars</b> '+z.prs.map(q=>'<span class="'+(q.v>0?'tg':q.v<0?'tr':'tm')+'">'+esc(q.t)+'</span>').join(' · ')+'</div>';
+  if(z.fl.length)o+='<div class="'+(z.fl.length>=NS.sh.dblN?'tr':'tm')+'">Lords of 6/8/12 on it: '+esc(z.fl.join(', '))+'</div>';
+  z.fails.forEach(t=>{o+='<div class="tr">✗ '+esc(t)+'</div>';});
+  if(X===1)(r.shWarn||[]).forEach(t=>{o+='<div class="tm">⚠ '+esc(t)+' (warning only in this mode)</div>';});
+  return o;}
+function nsScoreWhy(r){const P=nsP(),sh=Math.round(P.synShare*100);
+  return '<div class="th">Score '+Math.round(r.score)+' of 100 · '+nsGr(r.score)[1]+'</div>'
+   +'<div>'+(100-sh)+'% × bhava strength <b>'+Math.round(r.Hn*100)+'</b></div><div>'+sh+'% × co-operation <b>'+Math.round(r.Sn*100)+'</b></div>'
+   +'<div class="tm">Each bhava is '+Math.round(NS.lordShare*100)+'% lord and '+(100-Math.round(NS.lordShare*100))+'% house, averaged by importance. '+P.label+' mode. Full rules: open "How scoring works".</div>'
+   +(r.exit?'<div class="tr">Exits at Step 1, so it is not promoted.'+(nsExitWhy(r)?' '+nsExitWhy(r)+'.':'')+'</div>':'');}
+/* Plain-language rule table, generated from NS so the help can never drift from the engine */
+function nsFuncTxt(k){const f=NS.func[k];return 'malefic ×'+f.malefic+', average ×'+f.mixed+', benefic ×'+f.benefic;}
+function nsPassTxt(k){const a=NS.presets[k].pass;return a.includes('opp')?'never fails (it only raises an alert)':a.includes('open')?'fails only if opposed':'needs a planet '+SUPH.join('/')+' away backing it';}
+function nsExitTxt(k){const e=NS.presets[k].exitAt;return e>=99?'never':e+' or more';}
+function nsModeTip(k){const P=NS.presets[k];return P.label+'\nA sign exits at Step 1 with '+nsExitTxt(k)+' planets pressing on its Asc or Asc lord.\nA must-have bhava '+nsPassTxt(k)+'.\nPressure counts '+P.oppW+'× against help. Co-operation is '+Math.round(P.synShare*100)+'% of the score.';}
+function nsRulesHTML(){
+  const M=['ideal','moderate','relaxed'],P=k=>NS.presets[k],D=DUS.join('/'),T=SUPH.join('/'),Q=SQR.join('/'),pc=x=>Math.round(x*100)+'%',
+    row=(lab,f)=>'<tr><td>'+lab+'</td>'+M.map(k=>'<td>'+f(k)+'</td>').join('')+'</tr>',same=(lab,v)=>'<tr><td>'+lab+'</td><td colspan="3" class="mid">'+v+'</td></tr>',sec=t=>'<tr class="sec"><td colspan="4">'+t+'</td></tr>',
+    tot=NS.w.reduce((a,b)=>a+b,0)||1,imp=NS.w.map((w,i)=>[i+1,w]).filter(o=>o[1]>0).sort((a,b)=>b[1]-a[1]).map(o=>AREA[o[0]]+' '+Math.round(100*o[1]/tot)+'%').join(' · ');
+  return '<div class="nrules"><h4>How the Best nāma scoring works</h4>'
+   +'<p>Every sign is tried as the Lagna. Planets stay where the chart has them. The sign is read in three steps, in the order an astrologer reads a chart. The three modes use the same engine; only the numbers below change. Every number is in Settings.</p>'
+   +'<table class="tbl nrt"><thead><tr><th></th><th>Ideal</th><th>Moderate ★</th><th>Relaxed</th></tr></thead><tbody>'
+   +sec('Step 1 · Body and mind (the gate)')
+   +same('What is counted','Planets '+D+' away from the Asc, and from the Asc lord. A '+D+' lord sitting with the '+NS.joinedHouses.map(h=>AREA[h]).join(' / ')+' lord counts too (only there; elsewhere conjunction just helps). Rahu and Ketu are not counted.')
+   +same('Reading','Up to '+NS.body.ok+' = acceptable · '+(NS.body.ok+1)+(NS.body.heat>NS.body.ok+1?'-'+NS.body.heat:'')+' = there will be heat · more = painful')
+   +same('Functional nature','From each candidate Lagna a planet is <b>benefic</b> if it rules '+NS.func.good.join('/')+', <b>malefic</b> if it rules '+NS.func.bad.join('/')+' (benefic wins if both), else average. A presser counts: '+nsFuncTxt('press')+'. A helper counts: '+nsFuncTxt('help')+'.'+(NS.func.on?'':' (switched off)'))
+   +row('The sign exits at',k=>P(k).exitAt>=99?'never':nsExitTxt(k)+' pressing')
+   +row('Asc lord with 2+ lords of '+D,k=>P(k).exitAt<99?'exits':'warning only')
+   +sec('Step 2 · Co-operation (who supports, who opposes)')
+   +same('Lords compared',NS.syn.map(s=>AREA[s[0]]+' &amp; '+AREA[s[1]]).join(' · '))
+   +same('Two lords','Together (same place, or '+T+' away) = '+NS.coop.trine+' · '+Q+' away = '+NS.coop.square+' · '+NS.sets.weak.join('/')+' away = '+NS.coop.weak+' · '+NS.sets.pull.join('/')+' away = '+NS.coop.pull+' · anything else = 0')
+   +row('Co-operation is this much of the score',k=>pc(P(k).synShare))
+   +sec('Step 3 · Each bhava, lord first then house')
+   +same('Supported / Held / Open / Opposed','Supported: a planet '+T+' away backs it · Held: no trine, but a planet '+Q+' away does · Open: nothing helps, nothing presses · Opposed: planets '+D+' away outweigh the help')
+   +same('Lord and house','The lord counts '+pc(NS.lordShare)+', the house '+pc(1-NS.lordShare)+'. The lord sitting well or badly from its own house counts as '+NS.lordW+' planets.')
+   +same('Planet in the lord\'s own sign','By degree. A planet behind the lord (lower degree) counts '+NS.conj.behind+' away'+(DUS.includes(NS.conj.behind)?', so it presses':'')+'; one ahead of it counts '+NS.conj.ahead+' away'+(SUPH.includes(NS.conj.ahead)?', so it helps':'')+'.'+(NS.conj.byDegree?'':' (switched off: every planet in the sign helps)'))
+   +same('Square help','Counts at '+pc(NS.sqHalf)+', and only when no trine helps.')
+   +row('Lord '+[1,4,5,7,9,10].join('/')+' from the Asc but '+D+' from its house',k=>P(k).lagRule==='neutral'?'neutral (adds nothing)':'counts by its place from the Asc')
+   +row('Pressure counts',k=>P(k).oppW+'× against help')
+   +row('A must-have bhava',k=>nsPassTxt(k))
+   +same('Status dots on the lord','Each green or red dot counts '+NS.digW+' planet(s), up to 2 dots'+(NS.digW?'':' (switched off)')+'.')
+   +sec('Strongest-lagna checks (from SantanaHora)'+(NS.sh.on?'':' · switched off'))
+   +same('Pillar lords','The '+NS.sh.pillars.map(k=>ord(k)+' lord').join(' and ')+' are the pillars (mind and heart). Each other bhava lord is compared with each pillar lord by the Step 2 values: together, trine or square is good; 2/12 or 6/8 apart is not.')
+   +row('A bhava passes when its lord is good with',k=>P(k).sh.pairs>=2?'both pillar lords':P(k).sh.pairs===1?'at least one pillar lord':'no need')
+   +same('Double malefics','Two or more lords of '+D+' (other than the bhava lord) in the bhava, with its lord'+(NS.sh.dblAsp==='both'?', or aspecting the lord or the bhava':', or aspecting its lord')+' (graha aspects: every graha sees the 7th; Mars 4/8, Jupiter 5/9, Saturn 3/10 from itself).')
+   +row('Double malefics on a bhava',k=>P(k).sh.dbl==='fail'?'the bhava fails':'warning only')
+   +row('Asc lord in '+D+' from the Asc',k=>P(k).sh.l1==='fail'?'the sign exits at Step 1':'warning only')
+   +row('Rahu / Ketu in the Asc',k=>['Rahu','Ketu'].map(n=>n+': '+(P(k).sh.node[n]==='fail'?'exits':P(k).sh.node[n]==='warn'?'warning':'fine')).join(' · '))
+   +sec('Family (when charts are added)')
+   +same('Tests','For each person, the sign tried as the baby\u2019s lagna must not sit '+D+' from their lagna, and the baby\u2019s 1st-lord sign must not sit '+D+' from their 1st-lord sign (Moon against Moon is optional; counted '+(FAM.dir==='either'?'both ways':'from the person to the baby')+').')
+   +same('Match /100','Average of two parts: the sign tests (same place or trine +1, square +.5, 2/12 apart \u2212.5, 6/8 apart \u22121, both directions, put on 0 to 100) and the area match, where the baby\u2019s lord of each of the 12 areas is set against the person\u2019s lord of the same area, weighted by the ladder.')
+   +same('Effect on the list',FAM.rank?'A sign that fails a \u201cmust pass\u201d person moves down. Among signs level on score and tie-breakers, the higher family match goes first.':'Shown only; the order is unchanged.')
+   +sec('Putting it together')
+   +same('Score','(100% minus co-operation) × bhava strength + co-operation × co-operation score. Bhava strength is the importance-weighted average of every bhava: '+imp+'.')
+   +same('Grades',NS.gradeWords[0]+' '+NS.bands[0]+'+ · '+NS.gradeWords[1]+' '+NS.bands[1]+'+ · '+NS.gradeWords[2]+' '+NS.bands[2]+'+ · '+NS.gradeWords[3]+' below')
+   +same('Not scored','Link tag, the name sign\'s tie to the birth Asc or Asc lord: '+NS.link.on.map(k=>NS_LINKTXT[k][0]).join(' · ')+'. Also the status dots when their weight is 0.')
+   +'</tbody></table><p class="note">Marks: ✓ supported · ◐ held · · open · ! opposed. Exit, alerts and options are signposts for the consultation, never a ban. <i>Research rule, not classical.</i></p></div>';
+}
+function nsPreset(p){S.nsPre=p;render();}
+function nsGate(X){if(X===1)return;if(S.nsIgn[X])delete S.nsIgn[X];else if(S.nsMust[X]){delete S.nsMust[X];S.nsIgn[X]=1;}else S.nsMust[X]=1;render();}
+function nsGateReset(){S.nsMust={1:1};S.nsIgn={};render();}
+const dotsFor=(p,d,s,lagSign)=>{if(p.abbr==='La')return '';const t=digTags(p.abbr,d,s,houseOf(lagSign,s),Math.floor(lagnaAbs()/30));return (t.some(x=>x.c==='g')?'<i class="blob g"></i>':'')+(t.some(x=>x.c==='r')?'<i class="blob r"></i>':'');};
+const nsGr=sc=>sc>=NS.bands[0]?['A',NS.gradeWords[0]]:sc>=NS.bands[1]?['B',NS.gradeWords[1]]:sc>=NS.bands[2]?['C',NS.gradeWords[2]]:['D',NS.gradeWords[3]];
+function nsTag(sign){if(!S.natal)return '';const r=nsRank().find(x=>x.s===sign);if(!r)return '';const g=nsGr(scOf(r));return '<i class="gdot '+g[0]+'" title="'+g[1]+' sign for this chart ('+Math.round(scOf(r))+'/100)"></i>';}
+function nsSet(k,v){
+  if(k==='w'){const a=v.split(/[\s,]+/).filter(Boolean).map(Number);if(a.length!==12||a.some(x=>isNaN(x)||x<0)){toast('Need 12 weights');return;}NS.w=a;}
+  else if(k==='syn'){const a=[];v.split(',').forEach(t=>{const m=t.trim().match(/^(\d+)\s*-\s*(\d+)\s*:\s*([\d.]+)$/);if(m&&+m[1]>=1&&+m[1]<=12&&+m[2]>=1&&+m[2]<=12)a.push([+m[1],+m[2],+m[3]]);});NS.syn=a;}
+  else if(k==='modes'){v.split(',').forEach(t=>{const m=t.trim().match(/^(\w+)\s*:\s*([\d.]+)\s*\/\s*([\d.]+)(?:\s*\/\s*([\d.]+))?$/);if(m&&NS.presets[m[1]]){NS.presets[m[1]].oppW=+m[2];NS.presets[m[1]].synShare=Math.max(0,Math.min(100,+m[3]))/100;if(m[4])NS.presets[m[1]].exitAt=+m[4];}});}
+  else if(k==='lordw')NS.lordW=Math.max(0,+v||0);
+  else if(k==='sq')NS.sqHalf=Math.max(0,Math.min(100,+v||0))/100;
+  else if(k==='digw')NS.digW=Math.max(0,+v||0);
+  else if(k==='lordsh')NS.lordShare=Math.max(0,Math.min(100,+v||0))/100;
+  else if(k==='sets'){v.split(';').forEach(t=>{const m=t.trim().match(/^(\w+)\s*:\s*([\d,\s]+)$/);if(m&&NS.sets[m[1]]){const a=m[2].split(/[\s,]+/).filter(Boolean).map(Number).filter(x=>x>=1&&x<=12);NS.sets[m[1]].splice(0,Infinity,...a);}});}
+  else if(k==='func'){const F=NS.func;v.split(';').forEach(t=>{const m=t.trim().match(/^(\w+)\s*:\s*(.+)$/);if(!m)return;const a=m[2].split(/[\s,]+/).filter(Boolean).map(Number).filter(x=>!isNaN(x));
+    if(m[1]==='on')F.on=!!a[0];else if((m[1]==='good'||m[1]==='bad')&&a.length)F[m[1]].splice(0,Infinity,...a.filter(x=>x>=1&&x<=12));else if((m[1]==='press'||m[1]==='help')&&a.length===3)F[m[1]]={malefic:a[0],mixed:a[1],benefic:a[2]};});}
+  else if(k==='join'){NS.joinedHouses=v.split(/[\s,]+/).map(Number).filter(x=>x>=1&&x<=12);}
+  else if(k==='conj'){v.split(';').forEach(t=>{const m=t.trim().match(/^(\w+)\s*:\s*(-?[\d.]+)$/);if(!m)return;if(m[1]==='on')NS.conj.byDegree=!!+m[2];else if(m[1]==='behind'||m[1]==='ahead')NS.conj[m[1]]=Math.min(12,Math.max(1,Math.round(+m[2])));});}
+  else if(k==='sh'){v.split(';').forEach(t=>{const m=t.trim().match(/^(\w+)\s*:\s*(.+)$/);if(!m)return;const a=m[2].trim();
+    if(m[1]==='on')NS.sh.on=!!+a;else if(m[1]==='pillars'){const z=a.split(/[\s,]+/).map(Number).filter(x=>x>=1&&x<=12);if(z.length)NS.sh.pillars=z;}else if(m[1]==='dbl')NS.sh.dblN=Math.max(1,Math.round(+a)||2);else if(m[1]==='asp')NS.sh.dblAsp=a==='both'?'both':'lord';});}
+  else if(k==='shm'){v.split(';').forEach(t=>{const m=t.trim().match(/^(\w+)\s*:\s*(.+)$/);if(!m||!NS.presets[m[1]])return;const Q=NS.presets[m[1]].sh;m[2].split(',').forEach(u=>{const z=u.trim().match(/^(\w+)\s*=\s*(\w+)$/);if(!z)return;const key=z[1].toLowerCase(),val=z[2].toLowerCase();
+      if(key==='pairs')Q.pairs=Math.max(0,Math.min(2,+val||0));else if((key==='l1'||key==='dbl')&&(val==='fail'||val==='warn'))Q[key]=val;else if((key==='rahu'||key==='ketu')&&['fail','warn','ok'].includes(val))Q.node[key[0].toUpperCase()+key.slice(1)]=val;});});}
+  else if(k==='coop'){v.split(',').forEach(t=>{const m=t.trim().match(/^(\w+)\s*:\s*(-?[\d.]+)$/);if(m&&m[1] in NS.coop)NS.coop[m[1]]=+m[2];});}
+  else if(k==='words'){const a=v.split(',').map(x=>x.trim()).filter(Boolean);if(a.length===4)NS.gradeWords=a;}
+  else if(k==='bands'){const a=v.split(/[\s,]+/).map(Number);if(a.length===3&&a.every(x=>!isNaN(x)))NS.bands=a;}
+  else if(k==='tie')NS.tie=Math.max(0.1,+v||1);
+  else if(k==='nodes')NS.nodes=(v==='1');
+  render();}
+function nsFill(){const g=id=>document.getElementById(id);g('nSh').value='on:'+(NS.sh.on?1:0)+'; pillars:'+NS.sh.pillars.join(',')+'; dbl:'+NS.sh.dblN+'; asp:'+NS.sh.dblAsp;g('nShm').value=Object.keys(NS.presets).map(k=>{const Q=NS.presets[k].sh;return k+':pairs='+Q.pairs+',l1='+Q.l1+',dbl='+Q.dbl+',rahu='+Q.node.Rahu+',ketu='+Q.node.Ketu;}).join('; ');g('nW').value=NS.w.join(',');g('nSyn').value=NS.syn.map(x=>x[0]+'-'+x[1]+':'+x[2]).join(',');
+  g('nModes').value=Object.keys(NS.presets).map(k=>k+':'+NS.presets[k].oppW+'/'+Math.round(NS.presets[k].synShare*100)+'/'+NS.presets[k].exitAt).join(', ');
+  g('nLordW').value=NS.lordW;g('nSq').value=Math.round(NS.sqHalf*100);g('nDigW').value=NS.digW;g('nLordSh').value=Math.round(NS.lordShare*100);
+  g('nBands').value=NS.bands.join(',');g('nFunc').value='on:'+(NS.func.on?1:0)+'; good:'+NS.func.good.join(',')+'; bad:'+NS.func.bad.join(',')+'; press:'+['malefic','mixed','benefic'].map(k=>NS.func.press[k]).join(',')+'; help:'+['malefic','mixed','benefic'].map(k=>NS.func.help[k]).join(',');g('nJoin').value=NS.joinedHouses.join(',');g('nConj').value='on:'+(NS.conj.byDegree?1:0)+'; behind:'+NS.conj.behind+'; ahead:'+NS.conj.ahead;g('nSets').value=Object.keys(NS.sets).map(k=>k+':'+NS.sets[k].join(',')).join('; ');g('nCoop').value=Object.keys(NS.coop).map(k=>k+':'+NS.coop[k]).join(', ');g('nWords').value=NS.gradeWords.join(', ');g('nTie').value=NS.tie;g('nNodes').value=NS.nodes?'1':'0';}
+const AREA={1:'Self',2:'Money',3:'Effort',4:'Home',5:'Learning',6:'Health',7:'Partner',8:'Hidden',9:'Luck',10:'Career',11:'Gains',12:'Loss'};
+const AREA_TIP={1:'Body, vitality and the start of everything. This one has to be sound.',2:'Money, food and family support.',3:'Courage, effort and skills with the hands.',4:'Home, mother, peace of mind.',5:'Education, knowledge and skill.',6:'Health and everyday resilience.',7:'Marriage and partnerships.',8:'Hidden matters.',9:'Luck, guidance and higher learning.',10:'Action: the doer, work and taking responsibility.',11:'Gains and friends.',12:'Losses and expenses.'};
+const SPOT=d=>SUPH.includes(d)?'very good spot':SQR.includes(d)?'good spot':DUS.includes(d)?'bad spot':'average spot';
+function renderNama(){
+  const host=document.getElementById('paneNama');if(!S.natal){host.innerHTML='<div class="empty">Paste a chart.</div>';return;}
+  const touched=nsTouched(),REC=nsRank(false),CL=touched?nsRank(true):REC,sel=(S.namaSel>=0?CL.find(r=>r.s===S.namaSel):null)||CL[0],P=nsP(),A12=[1,2,3,4,5,6,7,8,9,10,11,12];
+  const BODYRULE='Step 1 · Asc and its lord\nCount the planets pressing on the Asc and on its lord ('+DUS.join('/')+' away; Rahu and Ketu not counted). Each counts by its functional nature from this Lagna: '+nsFuncTxt('press')+'.\nUp to '+NS.body.ok+' is fine, up to '+NS.body.heat+' means heat, more is painful.\n'+(P.exitAt<99?P.label+' exits a sign at '+P.exitAt+'.':P.label+' never exits a sign by pressing.')+'\nRahu or Ketu in the Asc: the sign is considered only if no other planet opposes the 1st house and the Asc lord is not in 6/8/12. Otherwise it exits here, in every mode.\nAlso exits at Step 1 (limits follow the mode): a 6/8/12 lord in the Asc (Moderate allows the 6th, Relaxed all), the Asc lord with Rahu/Ketu (Moderate allows Rahu, Relaxed both), or more planets in 6/8/12 from the Asc than the limit (1, 2, 3).';
+  const BL={ok:'acceptable',heat:'there will be heat',pain:'painful'};
+  const bodyTxt=r=>{const c=r.bodyN?(r.exit?'no':r.bodyLvl==='heat'?'amb':''):'ok';return '<span class="'+c+'" title="'+nsAttr(BODYRULE)+'">Asc &amp; 1L: '+(r.bodyN?r.bodyN+' pressing ('+r.bodyPT.join(', ')+') · '+(r.exit?'exit at Step 1':BL[r.bodyLvl]):(r.bodyNodes.length?'clean ('+r.bodyNodes.join(' / ')+' near)':'clean'))+'</span>';};
+  const gp=r=>{if(r.exit)return '<span class="gr D" title="'+nsAttr('Exit at Step 1\n'+BODYRULE)+'">Exit</span>';const g=nsGr(r.score);return '<span class="gr '+g[0]+'" title="'+nsAttr(nsScoreWhy(r))+'">'+g[1]+'</span>';};
+  const stc={sup:'ok',held:'',open:'mu0',opp:'no'},stm={sup:'✓',held:'◐',open:'·',opp:'!'};
+  const mark=(r,X)=>{const x=r.H[X-1];return '<span class="'+stc[x.truth]+(KEYH.includes(X)||S.nsMust[X]?'':' fa')+'" title="'+nsAttr(nsWhy(r,X))+'">'+stm[x.truth]+'</span>';};
+  const names=s=>S.names.filter(n=>n.rashi===s).map(n=>esc(n.raw)).join(' ');
+  const link=s=>{const l=nsLink(s);return l?'<span class="lnk" title="'+nsAttr(nsLinkTip(s))+'">'+l+'</span>':'';};
+  const CORE='Core bhavas: '+KEYH.map(X=>X+' '+AREA[X]).join(', ')+'. They keep life moving, so they carry most of the weight.';
+  const mt={ideal:nsModeTip('ideal'),moderate:nsModeTip('moderate'),relaxed:nsModeTip('relaxed')};
+  let h='<div class="nhead"><span class="seg">'+['ideal','moderate','relaxed'].map(k=>'<button class="'+(S.nsPre===k?'on':'')+'" onclick="nsPreset(\''+k+'\')" title="'+mt[k]+'">'+NS.presets[k].label+(k==='moderate'?' ★':'')+'</button>').join('')+'</span>'
+    +'<span class="note" title="★ recommended. Alerts are a heads-up, never a ban: every mode still gives options.">★ recommended</span>'
+    +'<button class="nrtog" onclick="openFam()" title="Add the mother, father or others: every sign is tested against them">Family'+(FAM.ppl.length?' ('+FAM.ppl.length+')':'')+' ▸</button>'
+    +'<button class="nrtog" onclick="S.nsRulesOpen=!S.nsRulesOpen;renderNama()">How scoring works '+(S.nsRulesOpen?'▾':'▸')+'</button></div>'
+    +(S.nsRulesOpen?'<div class="nrulesbox open">'+nsRulesHTML()+'</div>':'');
+  h+='<div class="gates"><span class="k" title="'+CORE+' Tap a bhava to cycle: normal, must-have, skip.">Must-have bhavas</span>'+A12.map(X=>{const st=X===1?'must':S.nsIgn[X]?'skip':S.nsMust[X]?'must':'',core=KEYH.includes(X);
+    return '<button class="gate '+st+(core?' core':'')+'"'+(X===1?' disabled':'')+' onclick="nsGate('+X+')" title="'+nsAttr('Bhava '+X+' · '+AREA[X]+(core?' (core bhava)':'')+'\n'+AREA_TIP[X]+'\n'+(X===1?'Always a must-have.':'Tap to cycle: normal, must-have, skip. A must-have that the sign does not back gets an alert and moves down. Skip leaves it out for this client.')+'\n'+CORE)+'">'+X+' '+AREA[X]+(st==='must'?' ✓':st==='skip'?' –':'')+'</button>';}).join('')
+    +(touched?'<button class="gate" onclick="nsGateReset()">Reset</button>':'')+'</div>';
+  const picks=(R,title)=>{const ok=R.filter(r=>r.ok),top=R.slice(0,3);
+    return (title?'<div class="nsec"><span class="k">'+title+'</span></div>':'')
+      +(ok.length>=3?'':'<div class="note alertline">'+(ok.length?'Only '+ok.length+' sign'+(ok.length>1?'s':'')+' clear Step 1 and the must-haves in this mode. The rest are the closest.':'No sign clears Step 1 and the must-haves in this mode. These are the closest.')+' Try Moderate or Relaxed, or release a must-have.</div>')
+      +'<div class="picks">'+top.map(r=>{
+        const strong=KEYH.filter(X=>r.H[X-1].truth==='sup').map(X=>AREA[X]),al=r.alerts.map(X=>AREA[X]);
+        return '<button class="pick'+(r.rank===1&&r.ok?' top':'')+'" onclick="nsPickSign('+r.s+')" title="'+nsAttr('Rank '+r.rank+' of 12. Click for the working.\n'+nsScoreWhy(r))+'"><span class="pt"><span class="pr">'+r.rank+'</span><b>'+SF[r.s]+'</b><span class="psub">'+SAN[r.s]+'</span>'+link(r.s)+'</span>'
+          +'<span class="pt2"><span class="pscore">'+Math.round(r.score)+'</span><span class="mut">/100</span>'+gp(r)+famChip(r.fam)+'</span>'
+          +'<span class="pwhy">'+bodyTxt(r)+'<br>'
+          +(strong.length?'<span class="ok">Supported:</span> '+strong.join(', '):'No core bhava has a trine backing it')+(al.length?'<br><span class="no">Alert:</span> '+al.join(', ')+' opposed':'')+'</span></button>';}).join('')+'</div>';};
+  if(touched){
+    h+=picks(REC,'Recommended · '+P.label)+picks(CL,'For this client');
+    const a=REC.find(r=>r.ok)||REC[0],b=CL.find(r=>r.ok)||CL[0];
+    if(a.s!==b.s){const up=[],dn=[];A12.forEach(X=>{if(S.nsIgn[X])return;const d=ST_RANK[b.H[X-1].truth]-ST_RANK[a.H[X-1].truth];if(d>0)up.push(AREA[X]);else if(d<0)dn.push(AREA[X]);});
+      h+='<div class="note"><b>Trade-off:</b> '+SF[b.s]+' instead of '+SF[a.s]+' gains '+(up.join(', ')||'nothing')+(dn.length?' and gives up '+dn.join(', '):'')+'.</div>';}
+  }else h+=picks(REC,'');
+  if(S.names.length){
+    h+='<div class="nsec"><span class="k">Your names</span></div>';
+    S.names.forEach(n=>{const r=CL.find(x=>x.s===n.rashi),g=nsGr(r.score),opp=r.alerts.map(X=>AREA[X]),nb=r.fail.filter(X=>!r.alerts.includes(X)).map(X=>AREA[X]);
+      const word=r.exit?['Exit at Step 1','no']:(opp.length||nb.length)?['Has alerts','no']:(g[0]==='A'||g[0]==='B')?['Good choice','ok']:g[0]==='C'?['Acceptable','']:['Mixed','mu0'];
+      h+='<div class="nrow" onclick="nsPickSign('+n.rashi+')" title="'+nsAttr(n.raw+' · '+SF[n.rashi]+'\nRank '+r.rank+' of 12 · '+Math.round(r.score)+'/100\nClick to read '+SF[n.rashi]+' as the temp lagna.')+'"><b>'+esc(n.raw)+'</b><span class="mut">'+SF[n.rashi]+'</span>'+gp(r)+famChip(r.fam)+'<span class="'+word[1]+'"><b>'+word[0]+'</b></span>'
+        +'<span class="mut">'+(opp.length?'<span class="no">Opposed: '+opp.join(', ')+'</span>':'')+(nb.length?(opp.length?' · ':'')+'No trine backing: '+nb.join(', '):'')+'</span></div>';});
+  }
+  h+='<div class="nsec"><span class="k">All 12 signs · '+(touched?'for this client':P.label)+'</span></div><div style="overflow-x:auto"><table class="tbl nsall"><thead><tr><th>#</th>'+(touched?'<th title="Rank in the recommended list">Rec</th>':'')+'<th>Sign</th>'
+    +'<th title="Hover a score or grade to see how it is built.">Score</th><th>Grade</th><th title="Bhavas still good after letting go in the ladder order (12 = all good). Only separates signs that are otherwise level.">Good</th><th title="'+nsAttr(BODYRULE)+'">Asc&amp;1L</th>'+(REC[0].fam?'<th title="Is this sign, as the baby\u2019s lagna, in step with the family? ♥ all tests pass, ✗ some fail. The number is the match out of 100. Hover for each person.">Family</th>':'')
+    +A12.map(X=>'<th class="bh'+(KEYH.includes(X)?' core':'')+'" title="'+nsAttr('Bhava '+X+' · '+AREA[X]+(KEYH.includes(X)?' (core)':'')+'\n✓ supported (a planet 1/5/9 away) · ◐ held (square only) · · open · ! opposed.\nHover a mark to see exactly why.')+'">'+X+'</th>').join('')+'<th title="Not scored">Link</th><th>Names</th></tr></thead><tbody>';
+  CL.forEach((r,i)=>{const bk=x=>Math.floor(x.score/NS.tie),tied=(CL[i+1]&&bk(CL[i+1])===bk(r)&&CL[i+1].ok===r.ok)||(i>0&&bk(CL[i-1])===bk(r)&&CL[i-1].ok===r.ok);
+    h+='<tr class="nclk'+(r.s===sel.s?' nsel':'')+'" onclick="nsPickSign('+r.s+')"><td>'+r.rank+(tied?'<span class="mu0" title="Same score. The tie-breakers settled the order (see below)."> ≈</span>':'')+'</td>'
+      +(touched?'<td class="mu0">'+REC.find(x=>x.s===r.s).rank+'</td>':'')+'<td><b>'+SF[r.s]+'</b></td>'
+      +'<td class="strong" title="'+nsAttr(nsScoreWhy(r))+'"><span class="nsbar '+nsGr(r.score)[0]+'"><i style="width:'+Math.round(r.score)+'%"></i></span>'+Math.round(r.score)+'</td><td>'+gp(r)+'</td>'
+      +'<td>'+(r.exit?'<span class="mu0">–</span>':'<span class="'+(r.rung>=7?'ok':r.rung<1?'no':'mu0')+'" title="'+nsAttr(r.rung+' of 12 bhavas good: '+r.good.map((g,i)=>(i+1)+(g?'✓':'✗')).join(' ')+'. The ladder lets go of 12, 6, 3, 11, 10, 7, 2, 8, 9, 5, 4 in that order and never the 1st.')+'">'+r.rung+'/12</span>')+'</td>'
+      +'<td><span class="'+(r.bodyN?(r.exit?'no':r.bodyLvl==='heat'?'amb':''):'ok')+'" title="'+nsAttr(BODYRULE+'\nAsc '+SF[r.s]+' and its lord '+r.lord1+': '+(r.bodyP.length?r.bodyPT.join(', ')+' pressing':'nothing pressing')+(r.bodyNodes.length?' (and '+r.bodyNodes.join(' / ')+', not counted)':''))+'">'+(r.bodyN?r.bodyN:'✓')+'</span></td>'
+      +(r.fam?'<td>'+famChip(r.fam)+'</td>':'')+A12.map(X=>'<td>'+(r.exit?'<span class="mu0">–</span>':mark(r,X))+'</td>').join('')+'<td>'+link(r.s)+'</td><td>'+names(r.s)+'</td></tr>';});
+  h+='</tbody></table></div>';
+  /* ---------- the working for the selected sign, in the order an astrologer reads it ---------- */
+  const g=nsGr(sel.score),a=sel.H[0],lp=S.natal.pl.find(p=>p.name===a.lord),pn=V=>k=>V.n[k].filter(i=>i.pl).map(i=>i.pl).join(', ')||'none';
+  const dots=tags=>tags.length?tags.map(t=>'<span class="dg '+t.c+'" title="'+nsAttr(t.ti)+'">'+t.t+'</span>').join(' '):'<span class="mu0">none</span>';
+  h+='<div class="nsec"><span class="k">Why '+SF[sel.s]+' · '+Math.round(sel.score)+'/100 · '+g[1]+'</span></div>'+famHTML(sel);
+  h+='<div class="nstep"><b>1 · Body and mind</b> <span class="mut" title="'+nsAttr(BODYRULE)+'">the Asc and its lord. The lord is the doer, so he is read first. Up to '+NS.body.ok+' pressing is acceptable, up to '+NS.body.heat+' means heat, more is painful.</span></div><div style="overflow-x:auto"><table class="tbl"><thead><tr><th></th><th>Where</th><th title="Planets 6/8/12 away">Pressing on it</th><th title="Planets 1/5/9 away">Helping it</th><th title="Green = favourable, red = unfavourable. Same dots as Abhaya Hora.">Status</th></tr></thead><tbody>'
+    +'<tr><td class="gl">Asc ('+SF[sel.s]+')</td><td>the house itself</td><td class="'+(a.HV.op?'no':'ok')+'">'+pn(a.HV)(2)+'</td><td>'+pn(a.HV)(0)+'</td><td></td></tr>'
+    +'<tr><td class="gl">1L ('+a.lord+')</td><td>'+SF[a.ls]+' · '+ord(a.fromLag)+' from the Asc</td><td class="'+(a.LV.op?'no':'ok')+'">'+pn(a.LV)(2)+'</td><td>'+pn(a.LV)(0)+'</td><td>'+dots(a.tags)+'</td></tr></tbody></table></div>'
+    +'<div class="note">'+(sel.bodyN?'<span class="'+(sel.exit?'no':sel.bodyLvl==='heat'?'amb':'')+'"><b>'+sel.bodyN+' planet'+(sel.bodyN>1?'s':'')+' pressing: '+sel.bodyPT.join(', ')+'. '+(sel.exit?'Painful.':BL[sel.bodyLvl][0].toUpperCase()+BL[sel.bodyLvl].slice(1)+'.')+'</b></span>':'<span class="ok"><b>Clean.</b></span> Nothing in 6/8/12 from the Asc or its lord.')
+      +(sel.joined.length?' Mild affliction: the lord sits with '+sel.joined.map(j=>j.pl+' ('+j.h+'L)').join(' and ')+(sel.joined.length>1?'. Double or triple is the worst case.':'.'):'')
+      +(sel.bodyNodes.length?' '+sel.bodyNodes.join(' / ')+' also press (listed, not counted).':'')+'</div>';
+  if(sel.exit&&S.nsForce!==sel.s){h+='<div class="note"><b class="no">Exit at Step 1.</b>'+(nsExitWhy(sel)?' '+nsExitWhy(sel)+'.':'')+' This sign is not promoted, so Steps 2 and 3 are skipped. <button class="gate" onclick="S.nsForce='+sel.s+';renderNama()">Show steps 2 and 3 anyway</button></div>';host.innerHTML=h.replace(/ title="/g,' data-nt="');return;}
+
+  const rl=Object.entries(sel.roles),sup=rl.filter(([k,v])=>v.sup.size).sort((x,y)=>y[1].sup.size-x[1].sup.size).slice(0,4),opp=rl.filter(([k,v])=>v.opp.size).sort((x,y)=>y[1].opp.size-x[1].opp.size).slice(0,4),
+    lst=(arr,t)=>arr.length?arr.map(([k,v])=>'<b>'+k+'</b> <span class="mut">('+[...v[t]].sort((p,q)=>p-q).map(X=>AREA[X]).join(', ')+')</span>').join(' · '):'<span class="mu0">none</span>';
+  h+='<div class="nstep"><b>2 · Co-operation</b> <span class="mut">who supports and who opposes</span></div><div class="note"><span class="ok"><b>Supporting:</b></span> '+lst(sup,'sup')+'<br><span class="no"><b>Opposing:</b></span> '+lst(opp,'opp')+'</div>'
+    +'<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Pair</th><th>Lords</th><th title="'+'Together or '+SUPH.join('/')+' away: work together. '+SQR.join('/')+' away: fairly well. '+NS.sets.weak.join('/')+' away: weakly linked. '+NS.sets.pull.join('/')+' away: pull apart.'+'">Together?</th></tr></thead><tbody>';
+  sel.SP.forEach(q=>{const A=sel.H[q.a-1],B=sel.H[q.b-1];
+    const rd={same:'<span class="mu0">same planet</span>',pull:'<span class="no">pull apart</span>',weak:'<span class="no">weakly linked</span>',trine:'<span class="ok">work together</span>',square:'<span class="ok">fairly well</span>',neutral:'<span class="mu0">neutral</span>'}[q.k];
+    h+='<tr><td class="gl">'+AREA[q.a]+' &amp; '+AREA[q.b]+'</td><td>'+A.lord+' · '+B.lord+'</td><td>'+rd+'</td></tr>';});
+  h+='</tbody></table></div>';
+  h+='<div class="nstep"><b>3 · Each bhava</b> <span class="mut">lord first (the doer), then the house</span></div><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Bhava</th><th title="Share of the total score">Weight</th><th>Lord and where he sits</th><th title="Who is around the lord. Green = 1/5/9 away (help), ◐ = 4/7/10 (only if no trine helps), red = 6/8/12 away (pressure).">Lord view</th><th title="Who is around the house itself.">House view</th><th title="Lord view and house view combined.">Strength</th><th>Result</th></tr></thead><tbody>';
+  const vw=(V,lord)=>{const f=(k,c)=>V.n[k].filter(i=>i.pl).map(i=>'<span class="'+c+'" title="'+nsAttr(i.txt)+'">'+i.pl+'</span>').join(' ');
+    const own=lord&&V.n.some(g=>g.some(i=>!i.pl&&/itself/.test(i.txt)))?'':'';
+    return [f(0,'ok'),f(1,'')?'◐ '+f(1,''):'',f(2,'no')?'− '+f(2,'no'):''].filter(Boolean).join(' · ')||'<span class="mu0">nobody</span>';};
+  sel.H.map((x,i)=>({x,w:sel.wt[i]})).filter(o=>o.w>0||S.nsMust[o.x.X]).sort((p,q)=>q.w-p.w||p.x.X-q.x.X).forEach(({x,w})=>{
+    h+='<tr><td class="gl" title="'+nsAttr(AREA_TIP[x.X])+'">'+x.X+' '+AREA[x.X]+'</td><td>'+Math.round(100*w/(sel.W||1))+'%</td><td><b>'+x.lord+'</b> in '+SF[x.ls]+' <span class="mut">· '+ord(x.dist)+' from its house'+(x.mix?', '+ord(x.fromLag)+' from the Asc':'')+' · '+(x.mix==='neutral'?'neutral spot':SPOT(x.mix?x.fromLag:x.dist))+'</span> '+(x.tags.length?dots(x.tags):'')+'</td>'
+      +'<td>'+vw(x.LV,true)+'</td><td>'+vw(x.HV)+'</td><td title="'+nsAttr(nsWhy(sel,x.X))+'">'+Math.round(x.h*100)+'%</td><td><span class="'+stc[x.truth]+'"><b>'+ST_WORD[x.truth]+'</b></span></td></tr>';});
+  h+='</tbody></table></div>';
+  h+='<div class="nstep"><b>If two signs tie</b></div><div class="note" title="Used only when two signs score the same.">'
+    +'<span class="'+(sel.tb1===0?'ok':'')+'">① Planets in bad spots from the Lagna planet ('+sel.lord1+'): <b>'+sel.tb1+'</b> (fewer wins)</span> · '
+    +'<span class="'+(sel.tb2?'ok':'no')+'">② '+sel.lord1+'’s own ruler is '+(sel.tb2?'not badly placed':'badly placed')+'</span> · '
+    +'<span class="'+(sel.tb3?'ok':'no')+'">③ '+sel.lord1+' is '+(sel.tb3?'free of':'joined by')+' Rahu / Ketu</span></div>';
+  h+='<div class="note" style="margin-top:8px"><b>How the score is built.</b> '+nsScoreWhy(sel)+' <i>A research rule, not a classical one.</i> Every number is in Settings.</div>';
+  host.innerHTML=h.replace(/ title="/g,' data-nt="');
+}
+
+/* ===================== controls ===================== */
+document.addEventListener('click',()=>hideTip());
+function focusDiv(d){S.focus=d;render();}
+function setMethod(m){S.method=m;document.getElementById('sMeth').value=m;render();}
+function nudgeLagna(dir){ /* move the FOCUSED division's Lagna one sign: slide the D1 ascendant to the middle of the next/previous part */
+  const d=S.focus,m=S.method,a0=lagnaAbs(),sg0=divSign(a0,d,m),st=0.02;let x=0,i=0;
+  while(i++<18000&&divSign(a0+dir*(x+=st),d,m)===sg0);          /* edge of the next part */
+  const sg1=divSign(a0+dir*x,d,m);let y=x;i=0;
+  while(i++<18000&&divSign(a0+dir*(y+=st),d,m)===sg1);          /* far edge of that part */
+  const deg=dir*(x+y)/2;S.shift=Math.round((S.shift+deg/S.rate)*100)/100;render();}
+function setShift(v){S.shift=parseFloat(v)||0;render();}
+function bumpShift(x){S.shift=Math.round((S.shift+x)*10)/10;render();}
+function resetShift(){S.shift=0;S.rot=0;render();}
+function snapTo(d){const tb=targetBand(d,targetRashi());if(!tb){toast('No target band near');return;}S.shift=Math.round((tb.center-S.rot*120)*10)/10;render();toast('Snapped D'+d);}
+function showTab(t){S.tab=t;document.body.dataset.tab=t;['basic','cusps','btr','nama'].forEach(k=>{document.getElementById('tab'+k[0].toUpperCase()+k.slice(1)).classList.toggle('on',t===k);document.getElementById('pane'+k[0].toUpperCase()+k.slice(1)).style.display=t===k?'':'none';});render();}
+
+function addName(){const el=document.getElementById('namaIn'),parts=el.value.split(/[,;،、\n]+/).map(x=>x.trim()).filter(Boolean);if(!parts.length)return;
+  const bad=[];let first=-1,n=0;
+  parts.forEach(v=>{const r=kpProcess(v);if(!r){bad.push(v);return;}if(S.names.some(x=>x.raw===r.raw))return;
+    S.names.push({raw:r.raw,rashi:r.rashi,sigma:r.sigma,digits:r.digits||'—'});if(first<0)first=S.names.length-1;n++;});
+  if(first>=0)S.focusName=first;el.value=bad.join(', ');
+  if(bad.length)toast('Could not read: '+bad.join(', '));else if(n>1)toast(n+' names added');
+  render();}
+function focusName(i){S.focusName=(S.focusName===i?-1:i);render();}
+function removeName(i){S.names.splice(i,1);if(S.focusName===i)S.focusName=S.names.length?0:-1;else if(S.focusName>i)S.focusName--;render();}
+
+/* ===================== input ===================== */
+
+/* ============ Birth details: ephemeris + place (ported from SantanaHora) ============ */
+/* ===== ported transit engine TE (AbhayaHora, verified vs Swiss Ephemeris) ===== */
+const TE={};
+(function(){
+const R=Math.PI/180,n360=x=>((x%360)+360)%360,sd=x=>Math.sin(x*R),cd=x=>Math.cos(x*R);
+const jdOf=t=>t/86400000+2440587.5;
+function kepler(M,e){let E=M+e*(180/Math.PI)*sd(M)*(1+e*cd(M));for(let k=0;k<8;k++){const dE=(E-e*(180/Math.PI)*sd(E)-M)/(1-e*cd(E));E-=dE;if(Math.abs(dE)<1e-7)break;}return E;}
+const EL={
+  Me:d=>[48.3313+3.24587e-5*d,7.0047+5e-8*d,29.1241+1.01444e-5*d,0.387098,0.205635+5.59e-10*d,168.6562+4.0923344368*d],
+  Ve:d=>[76.6799+2.4659e-5*d,3.3946+2.75e-8*d,54.891+1.38374e-5*d,0.72333,0.006773-1.302e-9*d,48.0052+1.6021302244*d],
+  Ma:d=>[49.5574+2.11081e-5*d,1.8497-1.78e-8*d,286.5016+2.92961e-5*d,1.523688,0.093405+2.516e-9*d,18.6021+0.5240207766*d],
+  Ju:d=>[100.4542+2.76854e-5*d,1.303-1.557e-7*d,273.8777+1.64505e-5*d,5.20256,0.048498+4.469e-9*d,19.895+0.0830853001*d],
+  Sa:d=>[113.6634+2.3898e-5*d,2.4886-1.081e-7*d,339.3939+2.97661e-5*d,9.55475,0.055546-9.499e-9*d,316.967+0.0334442282*d],
+  Ur:d=>[74.0005+1.3978e-5*d,0.7733+1.9e-8*d,96.6612+3.0565e-5*d,19.18171-1.55e-8*d,0.047318+7.45e-9*d,142.5905+0.011725806*d],
+  Ne:d=>[131.7806+3.0173e-5*d,1.77-2.55e-7*d,272.8461-6.027e-6*d,30.05826+3.313e-8*d,0.008606+2.15e-9*d,260.2471+0.005995147*d]};
+function sun(d){const w=282.9404+4.70935e-5*d,e=0.016709-1.151e-9*d,M=n360(356.047+0.9856002585*d),E=kepler(M,e);
+  const xv=cd(E)-e,yv=Math.sqrt(1-e*e)*sd(E),v=Math.atan2(yv,xv)/R,r=Math.hypot(xv,yv);return {lon:n360(v+w),r,M,w};}
+function moonGeo(T){
+  const E=1-0.002516*T,E2=E*E;
+  const Lp=218.3164477+481267.88123421*T,D=297.8501921+445267.1114034*T,M=357.5291092+35999.0502909*T,Mp=134.9633964+477198.8675055*T,F=93.272095+483202.0175233*T;
+  const LR=[[0,0,1,0,6288774,-20905355],[2,0,-1,0,1274027,-3699111],[2,0,0,0,658314,-2955968],[0,0,2,0,213618,-569925],[0,1,0,0,-185116,48888],[0,0,0,2,-114332,-3149],
+    [2,0,-2,0,58793,246158],[2,-1,-1,0,57066,-152138],[2,0,1,0,53322,-170733],[2,-1,0,0,45758,-204586],[0,1,-1,0,-40923,-129620],[1,0,0,0,-34720,108743],
+    [0,1,1,0,-30383,104755],[2,0,0,-2,15327,10321],[0,0,1,2,-12528,0],[0,0,1,-2,10980,79661],[4,0,-1,0,10675,-34782],[0,0,3,0,10034,-23210],[4,0,-2,0,8548,-21636],
+    [2,1,-1,0,-7888,24208],[2,1,0,0,-6766,30824],[1,0,-1,0,-5163,-8379],[1,1,0,0,4987,-16675],[2,-1,1,0,4036,-12831],[2,0,2,0,3994,-10445],[4,0,0,0,3861,-11650],
+    [2,0,-3,0,3665,14403],[0,1,-2,0,-2689,-7003],[2,0,-1,2,-2602,0],[2,-1,-2,0,2390,10056],[1,0,1,0,-2348,6322],[2,-2,0,0,2236,-9884],[0,1,2,0,-2120,5751],
+    [0,2,0,0,-2069,0],[2,-2,-1,0,2048,-4950],[2,0,1,-2,-1773,4130],[2,0,0,2,-1595,0],[4,-1,-1,0,1215,-3958],[0,0,2,2,-1110,0],[3,0,-1,0,-892,3258],
+    [2,1,1,0,-810,2616],[4,-1,-2,0,759,-1897],[0,2,-1,0,-713,-2117],[2,2,-1,0,-700,2354],[2,1,-2,0,691,0],[2,-1,0,-2,596,0],[4,0,1,0,549,-1423],[0,0,4,0,537,-1117],
+    [4,-1,0,0,520,-1571],[1,0,-2,0,-487,-1739]];
+  const B=[[0,0,0,1,5128122],[0,0,1,1,280602],[0,0,1,-1,277693],[2,0,0,-1,173237],[2,0,-1,1,55413],[2,0,-1,-1,46271],[2,0,0,1,32573],[0,0,2,1,17198],
+    [2,0,1,-1,9266],[0,0,2,-1,8822],[2,-1,0,-1,8216],[2,0,-2,-1,4324],[2,0,1,1,4200],[2,1,0,-1,-3359],[2,-1,-1,1,2463],[2,-1,0,1,2211],[2,-1,-1,-1,2065],
+    [0,1,-1,-1,-1870],[4,0,-1,-1,1828],[0,1,0,1,-1794],[0,0,0,3,-1749],[0,1,-1,1,-1565],[1,0,0,1,-1491],[0,1,1,1,-1475],[0,1,1,-1,-1410],[0,1,0,-1,-1344]];
+  const ef=b=>b===0?1:Math.abs(b)===1?E:E2;
+  let sl=0,sr=0,sb=0;
+  for(const [a,b,c,f,l,r] of LR){const g=a*D+b*M+c*Mp+f*F;sl+=l*ef(b)*sd(g);sr+=r*ef(b)*cd(g);}
+  for(const [a,b,c,f,v] of B)sb+=v*ef(b)*sd(a*D+b*M+c*Mp+f*F);
+  const A1=119.75+131.849*T,A2=53.09+479264.29*T,A3=313.45+481266.484*T;
+  sl+=3958*sd(A1)+1962*sd(Lp-F)+318*sd(A2);
+  sb+=-2235*sd(Lp)+382*sd(A3)+175*sd(A1-F)+175*sd(A1+F)+127*sd(Lp-Mp)-115*sd(Lp+Mp);
+  return {lon:n360(Lp+sl/1e6),lat:sb/1e6,dist:385000.56+sr/1000};
+}
+function moonVec(T){const g=moonGeo(T),l=g.lon*R,b=g.lat*R;return [g.dist*Math.cos(b)*Math.cos(l),g.dist*Math.cos(b)*Math.sin(l),g.dist*Math.sin(b)];}
+function trueNode(T){const h=1/36525/24,a=moonVec(T-h),b=moonVec(T+h),r=moonVec(T),v=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];
+  const n=[r[1]*v[2]-r[2]*v[1],r[2]*v[0]-r[0]*v[2],r[0]*v[1]-r[1]*v[0]];return n360(Math.atan2(n[0],-n[1])/R);}
+function moon(d){const T=(d-1.5)/36525,g=moonGeo(T);return {lon:g.lon,lat:g.lat,dist:g.dist,node:trueNode(T)};}
+function topoMoon(t,lonG,lat,lat0,dist){
+  const jd=jdOf(t),T=(jd-2451545)/36525,eps=(23.439291-0.0130042*T)*R,l=lonG*R,b=lat0*R,pi=Math.asin(6378.14/dist);
+  const ra=Math.atan2(Math.sin(l)*Math.cos(eps)-Math.tan(b)*Math.sin(eps),Math.cos(l)),dec=Math.asin(Math.sin(b)*Math.cos(eps)+Math.cos(b)*Math.sin(eps)*Math.sin(l));
+  const gmst=(280.46061837+360.98564736629*(jd-2451545))*R,H=gmst+lat.lon*R-ra;
+  const u=Math.atan(0.99664719*Math.tan(lat.lat*R)),rc=Math.cos(u),rs=0.99664719*Math.sin(u);
+  const dra=Math.atan2(-rc*Math.sin(pi)*Math.sin(H),Math.cos(dec)-rc*Math.sin(pi)*Math.cos(H));
+  const ra2=ra+dra,dec2=Math.atan2((Math.sin(dec)-rs*Math.sin(pi))*Math.cos(dra),Math.cos(dec)-rc*Math.sin(pi)*Math.cos(H));
+  return n360(Math.atan2(Math.sin(ra2)*Math.cos(eps)+Math.tan(dec2)*Math.sin(eps),Math.cos(ra2))/R);
+}
+function planet(k,d,S){
+  const [N,i,w,a,e,M0]=EL[k](d),M=n360(M0),E=kepler(M,e);
+  const xv=a*(cd(E)-e),yv=a*Math.sqrt(1-e*e)*sd(E),v=Math.atan2(yv,xv)/R,r=Math.hypot(xv,yv);
+  const xh=r*(cd(N)*cd(v+w)-sd(N)*sd(v+w)*cd(i)),yh=r*(sd(N)*cd(v+w)+cd(N)*sd(v+w)*cd(i)),zh=r*sd(v+w)*sd(i);
+  let lonh=Math.atan2(yh,xh)/R;const lat=Math.atan2(zh,Math.hypot(xh,yh))/R;
+  const Mj=n360(19.895+0.0830853001*d),Ms=n360(316.967+0.0334442282*d),Mu=n360(142.5905+0.011725806*d);
+  if(k==='Ju')lonh+=-0.332*sd(2*Mj-5*Ms-67.6)-0.056*sd(2*Mj-2*Ms+21)+0.042*sd(3*Mj-5*Ms+21)-0.036*sd(Mj-2*Ms)+0.022*cd(Mj-Ms)+0.023*sd(2*Mj-3*Ms+52)-0.016*sd(Mj-5*Ms-69);
+  if(k==='Sa')lonh+=0.812*sd(2*Mj-5*Ms-67.6)-0.229*cd(2*Mj-4*Ms-2)+0.119*sd(Mj-2*Ms-3)+0.046*sd(2*Mj-6*Ms-69)+0.014*sd(Mj-3*Ms+32);
+  if(k==='Ur')lonh+=0.04*sd(Ms-2*Mu+6)+0.035*sd(Ms-3*Mu+33)-0.015*sd(Mj-Mu+20);
+  const xg=r*cd(lat)*cd(lonh)+S.r*cd(S.lon),yg=r*cd(lat)*sd(lonh)+S.r*sd(S.lon);
+  return n360(Math.atan2(yg,xg)/R);
+}
+function lahiri(jd){const T=(jd-2451545)/36525;return 23.85305556+1.396971278*T+0.000308889*T*T;}
+function tropical(t,mean){const d=jdOf(t)-2451543.5,S=sun(d),Mo=moon(d),T=(d-1.5)/36525,nd=mean?n360(125.0445479-1934.1362891*T+0.0020754*T*T):Mo.node,o={Sun:S.lon,Moon:Mo.lon,Rahu:nd,Ketu:n360(nd+180)};
+  [['Mercury','Me'],['Venus','Ve'],['Mars','Ma'],['Jupiter','Ju'],['Saturn','Sa']].forEach(([f,k])=>o[f]=planet(k,d,S));return o;}
+function lagna(t,lat,lon){const jd=jdOf(t),T=(jd-2451545)/36525;
+  const gmst=n360(280.46061837+360.98564736629*(jd-2451545)+0.000387933*T*T),ramc=n360(gmst+lon),eps=23.439291-0.0130042*T;
+  const y=cd(ramc),x=-(sd(ramc)*cd(eps)+Math.tan(lat*R)*sd(eps));return n360(Math.atan2(y,x)/R);}
+TE.computed=function(t,lat,lon,opt){
+  opt=opt||{};const jd=jdOf(t),ay=lahiri(jd)+(opt.ayanOff||0),a=tropical(t,opt.meanNode),b=tropical(t+86400000,opt.meanNode),out={};
+  const geo=typeof lat==='number'&&typeof lon==='number';
+  if(geo&&opt.topo!==false){const T=(jd-2451545)/36525,g=moonGeo(T);a.Moon=topoMoon(t,g.lon,{lat,lon},g.lat,g.dist);}
+  for(const k in a){const v=n360(a[k]-ay),dv=((b[k]-a[k]+540)%360)-180;out[k]={absDeg:v,rashiIndex:Math.floor(v/30),retro:(k==='Rahu'||k==='Ketu')?false:dv<0};}
+  if(geo){const L=n360(lagna(t,lat,lon)-ay);out.Lagna={absDeg:L,rashiIndex:Math.floor(L/30),retro:false};}
+  return out;};
+TE.lahiri=lahiri;TE.jdOf=jdOf;TE.lagna=lagna;
+})();
+  function parseCoord(t,pos,neg){t=String(t||'').trim().toUpperCase();if(!t)return NaN;const L=(t.match(new RegExp('['+pos+neg+']'))||[])[0],n=t.replace(/[^\d.\-+ ]/g,' ').trim().split(/\s+/).filter(Boolean).map(Number);
+    if(!n.length||n.some(isNaN))return NaN;const x=Math.abs(n[0])+(n[1]||0)/60+(n[2]||0)/3600;return (n[0]<0||/^-/.test(t)||L===neg)?-x:x;}
+  function parseTz(t){t=String(t||'').trim().toUpperCase();if(!t||t==='AUTO')return null;const u=t.replace(/UTC|GMT/g,'').trim(),m=u.match(/(\d+)(?:(:)(\d+)|\.(\d+))?/);if(!m)return NaN;
+    const x=(+m[1])+(m[2]?(+m[3])/60:(m[4]?+('0.'+m[4]):0));return (/-/.test(u)||/W/.test(u))?-x:x;}
+  function ianaOff(zone,ms){try{const f=new Intl.DateTimeFormat('en-US',{timeZone:zone,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'}).formatToParts(new Date(ms)),g={};f.forEach(x=>g[x.type]=+x.value);
+    return (Date.UTC(g.year,g.month-1,g.day,g.hour%24,g.minute,g.second)-Math.floor(ms/1000)*1000)/3600000;}catch(e){return null;}}
+  // offset of a zone for a LOCAL wall-clock time (summer time and old zone rules included)
+  function offLocal(zone,y,mo,d,h,mi,s){const g=Date.UTC(y,mo-1,d,h,mi,s),o1=ianaOff(zone,g);if(o1==null)return null;const o2=ianaOff(zone,g-o1*3600000);return o2==null?o1:o2;}
+  const fz=h=>{const a=Math.abs(h),hh=Math.floor(a),mm=Math.round((a-hh)*60);return 'UTC'+(h<0?'\u2212':'+')+hh+(mm?':'+String(mm).padStart(2,'0'):'');};
+const CITIES=[['Kuala Lumpur','Malaysia',3.139,101.6869,'Asia/Kuala_Lumpur'],['Penang (George Town)','Malaysia',5.4141,100.3288,'Asia/Kuala_Lumpur'],['Johor Bahru','Malaysia',1.4927,103.7414,'Asia/Kuala_Lumpur'],['Singapore','Singapore',1.3521,103.8198,'Asia/Singapore'],
+ ['New York','USA',40.7128,-74.006,'America/New_York'],['Edison, NJ','USA',40.5187,-74.4121,'America/New_York'],['Atlanta','USA',33.749,-84.388,'America/New_York'],['Washington DC','USA',38.9072,-77.0369,'America/New_York'],['Boston','USA',42.3601,-71.0589,'America/New_York'],
+ ['Chicago','USA',41.8781,-87.6298,'America/Chicago'],['Dallas','USA',32.7767,-96.797,'America/Chicago'],['Houston','USA',29.7604,-95.3698,'America/Chicago'],['Denver','USA',39.7392,-104.9903,'America/Denver'],['Phoenix','USA',33.4484,-112.074,'America/Phoenix'],
+ ['Los Angeles','USA',34.0522,-118.2437,'America/Los_Angeles'],['San Francisco','USA',37.7749,-122.4194,'America/Los_Angeles'],['San Jose','USA',37.3382,-121.8863,'America/Los_Angeles'],['Seattle','USA',47.6062,-122.3321,'America/Los_Angeles'],
+ ['Toronto','Canada',43.6532,-79.3832,'America/Toronto'],['Vancouver','Canada',49.2827,-123.1207,'America/Vancouver'],['London','UK',51.5074,-0.1278,'Europe/London'],['Dubai','UAE',25.2048,55.2708,'Asia/Dubai'],['Sydney','Australia',-33.8688,151.2093,'Australia/Sydney'],
+ ['Hyderabad','India',17.385,78.4867,'Asia/Kolkata'],['Chennai','India',13.0827,80.2707,'Asia/Kolkata'],['Mumbai','India',19.076,72.8777,'Asia/Kolkata'],['Delhi','India',28.6139,77.209,'Asia/Kolkata'],['Bengaluru','India',12.9716,77.5946,'Asia/Kolkata'],['Amalapuram','India',16.5833,82.0167,'Asia/Kolkata']];
+const EPH={topo:true,meanNode:false};   /* Moon topocentric as in SantanaHora; Rahu true node. Both in Settings. */
+const BPS={b:{iana:null},f:{iana:null}},BP=BPS.b;
+const TITHI=['Pratipada','Dwitiya','Tritiya','Chaturthi','Panchami','Shashthi','Saptami','Ashtami','Navami','Dashami','Ekadashi','Dwadashi','Trayodashi','Chaturdashi'];
+const ID=id=>document.getElementById(id);
+function setInMode(m){S.inMode=m;ID('inPaste').style.display=m==='paste'?'':'none';ID('inBirth').style.display=m==='birth'?'':'none';
+  document.querySelectorAll('#inSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));}
+async function bFind(p){const q=ID(p+'Q').value.trim(),box=ID(p+'Res');if(q.length<2)return;box.innerHTML='<span class="muted">Searching…</span>';let res=null,note='';
+  try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),6000);const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&format=json&name='+encodeURIComponent(q),{signal:c.signal});clearTimeout(tm);
+    const j=await r.json();res=(j.results||[]).map(x=>({n:x.name,c:[x.admin1,x.country].filter(Boolean).join(', '),la:+x.latitude.toFixed(4),lo:+x.longitude.toFixed(4),z:x.timezone}));}catch(e){note='Online search not reachable, showing the built-in list. ';}
+  if(!res||!res.length){const ql=q.toLowerCase();res=CITIES.filter(c=>(c[0]+' '+c[1]).toLowerCase().includes(ql)).map(c=>({n:c[0],c:c[1],la:c[2],lo:c[3],z:c[4]}));}
+  window['_geo'+p]=res;box.innerHTML=(note?'<span class="muted">'+note+'</span>':'')+(res.length?res.map((r,i)=>'<button class="geo" onclick="bPick('+i+',\''+p+'\')"><b>'+esc(r.n)+'</b> <span class="muted">'+esc(r.c)+' · '+r.z+'</span></button>').join(''):'<span class="muted">No match. Type the coordinates.</span>');}
+function bPick(i,p){const r=window['_geo'+p][i];BPS[p].iana=r.z;ID(p+'Place').value=r.n+(r.c?', '+r.c:'');ID(p+'Lat').value=r.la;ID(p+'Lon').value=r.lo;ID(p+'Tz').value='';ID(p+'Res').innerHTML='';bTzNote(p);}
+function bEdited(p){BPS[p].iana=null;bTzNote(p);}   /* coordinates typed by hand: the zone must be typed too */
+function bTzNote(p){const dv=ID(p+'Date').value.split('-').map(Number),z=parseTz(ID(p+'Tz').value);let t='';
+  if(z===null&&BPS[p].iana&&dv.length===3&&dv[0]){const o=offLocal(BPS[p].iana,dv[0],dv[1],dv[2],12,0,0);if(o!=null)t=BPS[p].iana+' · '+fz(o)+' (follows summer time and old zone rules)';}
+  else if(typeof z==='number'&&!isNaN(z))t='Manual '+fz(z);else if(z===null&&!BPS[p].iana)t='No zone yet: search the place, or type the zone.';
+  ID(p+'Tzn').textContent=t;}
+const dms=(deg,sep)=>{let t=Math.round(deg*360000);const d=Math.floor(t/360000);t-=d*360000;const m=Math.floor(t/6000);t-=m*6000;return d+sep[0]+pad(m)+sep[1]+(t/100).toFixed(2).padStart(5,'0')+sep[2];};
+
+/* ============ Family: is the name sign (as the baby's Lagna) in step with the family? (ported from SantanaHora) ============ */
+const FAM={on:true,rank:true,t1:true,t2:true,t3:false,dir:'either',ppl:[]};
+try{const o=JSON.parse(localStorage.getItem('nh_family')||'{}');if(o&&Array.isArray(o.ppl)){Object.assign(FAM,{rank:o.rank!==false,t1:o.t1!==false,t2:o.t2!==false,t3:!!o.t3,dir:o.dir==='one'?'one':'either',ppl:o.ppl.filter(x=>x&&typeof x.asc==='number'&&x.pl&&x.pl.Moon!=null)});}}catch(e){}
+const famSave=()=>{try{localStorage.setItem('nh_family',JSON.stringify(FAM));}catch(e){}};
+/* two signs must not sit 6/8/12 from each other ('either' = counted both ways, 'one' = from the person to the baby only) */
+const famBad=(a,b)=>FAM.dir==='either'?(DUS.includes(relH(a,b))||DUS.includes(relH(b,a))):DUS.includes(relH(a,b));
+const famRel=h=>NS.sets.pull.includes(h)?NS.coop.pull:NS.sets.weak.includes(h)?NS.coop.weak:(h===1||NS.sets.trine.includes(h))?NS.coop.trine:NS.sets.square.includes(h)?NS.coop.square:0;
+const famPts=t=>Math.round((((famRel(t.h)+famRel(t.h2))/2)+1)*50);
+const famW=k=>k===1?12:NS.ladder.indexOf(k)+1;   /* areas the ladder keeps longest weigh most */
+function famArea(s,x){const bp=n=>S.natal.pl.find(p=>p.name===n).sign,ar=[];
+  for(let k=1;k<=12;k++){const bs=bp(SIGN_LORD[(s+k-1)%12]),ps=x.pl[SIGN_LORD[(x.asc+k-1)%12]],v=(famRel(relH(ps,bs))+famRel(relH(bs,ps)))/2;ar.push({k,ok:!famBad(ps,bs),pt:Math.round((v+1)*50)});}
+  let sw=0,sc=0;ar.forEach(z=>{const w=famW(z.k);sw+=w;sc+=w*z.pt;});let rung=0;
+  for(let n=12;n>=1;n--){const g=NS.ladder.slice(0,12-n);if([1,2,3,4,5,6,7,8,9,10,11,12].filter(k=>!g.includes(k)).every(k=>ar[k-1].ok)){rung=n;break;}}
+  return {as:Math.round(sc/sw),rung,ar};}
+function famEval(s){if(!FAM.on||!FAM.ppl.length||!(FAM.t1||FAM.t2||FAM.t3)||!S.natal)return null;
+  const bp=n=>S.natal.pl.find(p=>p.name===n).sign,l1S=bp(SIGN_LORD[s]),moonS=bp('Moon'),o={n:0,m:0,must:false,per:[],sc:0};
+  FAM.ppl.forEach(x=>{const r={name:x.name,rel:x.rel,must:!!x.must,t:[]},pa=x.asc,pl1=x.pl[SIGN_LORD[pa]];
+    const add=(k,a,b)=>r.t.push({k,a,b,h:relH(a,b),h2:relH(b,a),ok:!famBad(a,b)});
+    if(FAM.t1)add('Lagna',pa,s);if(FAM.t2)add('1st lord',pl1,l1S);if(FAM.t3)add('Moon',x.pl.Moon,moonS);
+    r.ok=r.t.every(t=>t.ok);r.n=r.t.filter(t=>t.ok).length;r.t.forEach(t=>{t.pt=famPts(t);});
+    r.st=Math.round(r.t.reduce((a,t)=>a+t.pt,0)/r.t.length);const A=famArea(s,x);r.as=A.as;r.ar=A.rung;r.areas=A.ar;r.sc=Math.round((r.st+r.as)/2);
+    o.n+=r.n;o.m+=r.t.length;if(x.must&&!r.ok)o.must=true;o.per.push(r);});
+  o.sc=Math.round(o.per.reduce((a,r)=>a+r.sc,0)/o.per.length);o.ok=o.n===o.m;return o;}
+const famTip=f=>'<div class="th">Family match · '+f.sc+'/100</div>'+f.per.map(r=>'<div><b>'+esc(r.name)+'</b> <span class="tm">'+esc(r.rel)+'</span> '+(r.ok?'<span class="tg">all pass</span>':'<span class="tr">'+r.t.filter(t=>!t.ok).map(t=>t.k).join(', ')+' fail'+(r.must?' · must pass':'')+'</span>')+' <span class="tm">'+r.sc+'/100 · areas '+r.ar+'/12</span></div>').join('');
+const famChip=f=>{if(!f)return '';const bad=f.per.filter(r=>!r.ok);return '<span class="'+(f.ok?'ok':f.must?'no':'amb')+'" title="'+nsAttr(famTip(f))+'">'+(f.ok?'♥ ':'✗ ')+f.sc+'</span>';};
+function famHTML(sel){const f=sel.fam;if(!f)return '';
+  let h='<div class="nstep"><b>Family match</b> <span class="mut">'+SF[sel.s]+' as the baby\u2019s lagna against each person</span></div><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Person</th><th>Test</th><th>Placement</th><th>Result</th></tr></thead><tbody>';
+  f.per.forEach(r=>{h+='<tr><td colspan="4"><b>'+esc(r.name)+'</b> <span class="mut">'+esc(r.rel)+'</span> '+(r.ok?'<span class="ok">all pass</span>':'<span class="'+(r.must?'no':'amb')+'">'+r.n+' of '+r.t.length+' pass'+(r.must?' · must pass':'')+'</span>')+' <b>'+r.sc+'</b><span class="mut">/100 · tests '+r.st+' · areas '+r.as+' · area ladder '+r.ar+'/12</span></td></tr>'
+    +r.t.map(t=>'<tr><td></td><td>'+t.k+'</td><td>Baby '+SF[t.b]+' is '+ord(t.h)+' from their '+SF[t.a]+'; they are '+ord(t.h2)+' from the baby</td><td class="'+(t.ok?'ok':'no')+'">'+(t.ok?'✓ pass':'✗ fails')+' · '+t.pt+'</td></tr>').join('');});
+  return h+'</tbody></table></div>';}
+/* family panel */
+function openFam(){famDraw();ID('fMsg').textContent='';ID('mFam').classList.add('open');}
+function famDraw(){ID('fT1').checked=FAM.t1;ID('fT2').checked=FAM.t2;ID('fT3').checked=FAM.t3;ID('fDir').value=FAM.dir;ID('fRank').value=FAM.rank?'1':'0';
+  ID('famList').innerHTML=FAM.ppl.length?FAM.ppl.map((x,i)=>'<div class="fp"><b>'+esc(x.name)+'</b> <span class="muted">'+esc(x.rel)+(x.place?' · '+esc(x.place):'')+' · '+SF[x.asc]+' lagna, Moon '+SF[x.pl.Moon]+'</span><label class="sm" title="A sign that fails this person moves down the list"><input type="checkbox" '+(x.must?'checked':'')+' onchange="famMust('+i+',this.checked)"> must pass</label><button class="btn sm" onclick="famDel('+i+')">×</button></div>').join(''):'<div class="muted sm">No one added yet.</div>';}
+function famSet(){FAM.t1=ID('fT1').checked;FAM.t2=ID('fT2').checked;FAM.t3=ID('fT3').checked;FAM.dir=ID('fDir').value;FAM.rank=ID('fRank').value==='1';famSave();render();}
+function famMust(i,v){FAM.ppl[i].must=v;famSave();render();}
+function famDel(i){FAM.ppl.splice(i,1);famSave();famDraw();render();}
+function famAdd(){const m=t=>{ID('fMsg').textContent=t;return false;};let txt=ID('fRaw').value.trim();
+  if(!txt){const R=birthRead('f');if(R.err)return m(R.err);txt=R.text;}
+  const d=parseJHora(txt);if(!d.lag)return m('No Lagna found. Paste the chart, or fill the birth details.');
+  const pl={};['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'].forEach(n=>{const p=d.pl.find(q=>q.name===n);if(p)pl[n]=p.sign;});
+  if(Object.keys(pl).length<7)return m('The chart needs Sun to Saturn.');
+  const rel=ID('fRel').value,name=(ID('fName').value.trim()||d.meta.name||rel);
+  FAM.ppl.push({name,rel,must:false,asc:d.lag.sign,pl,place:(d.meta.place||ID('fPlace').value||'').split(',')[0]});FAM.on=true;famSave();
+  ['fName','fRaw','fDate','fTime'].forEach(i=>ID(i).value='');ID('fMsg').textContent='';famDraw();render();toast(name+' added');}
+
+/* the computed chart is written as JHora-style text and goes through the same parser as a paste, so everything downstream is unchanged */
+function birthText(o,ctx){
+  const L=['Body                    Longitude',''];
+  const order=[['Lagna','Lagna'],['Sun','Sun'],['Moon','Moon'],['Mars','Mars'],['Mercury','Mercury'],['Jupiter','Jupiter'],['Venus','Venus'],['Saturn','Saturn'],['Rahu','Rahu'],['Ketu','Ketu']];
+  order.forEach(([k,n])=>{const p=o[k];const a=p.absDeg,sg=Math.floor(a/30),w=a-sg*30;let t=Math.round(w*360000);let dg=Math.floor(t/360000);t-=dg*360000;const mi=Math.floor(t/6000);t-=mi*6000;
+    L.push(((n+(p.retro?' (R)':'')).padEnd(24))+String(dg).padStart(2)+' '+SA[sg]+' '+pad(mi)+"' "+(t/100).toFixed(2).padStart(5,'0')+'"');});
+  const w=new Date(ctx.wall),mn=['January','February','March','April','May','June','July','August','September','October','November','December'][w.getUTCMonth()];
+  let h=w.getUTCHours();const ap=h<12?'am':'pm';h=h%12||12;
+  const azh=Math.abs(ctx.tz),zh=Math.floor(azh),zm=Math.floor((azh-zh)*60),zs=Math.round(((azh-zh)*60-zm)*60);
+  const ac=(v,pos,neg)=>{const a=Math.abs(v),d=Math.floor(a),m=Math.floor((a-d)*60),sec=Math.round(((a-d)*60-m)*60);return d+' '+(v<0?neg:pos)+' '+pad(m)+"' "+pad(sec)+'"';};
+  const ay=TE.lahiri(TE.jdOf(ctx.ut)),ad=Math.floor(ay),am=Math.floor((ay-ad)*60),as=((ay-ad)*60-am)*60;
+  const el=((o.Moon.absDeg-o.Sun.absDeg)%360+360)%360,ti=Math.floor(el/12);
+  L.push('','Natal Chart','',
+   'Date:          '+mn+' '+w.getUTCDate()+', '+w.getUTCFullYear(),
+   'Time:          '+h+':'+pad(w.getUTCMinutes())+':'+pad(w.getUTCSeconds())+' '+ap,
+   'Time Zone:     '+zh+':'+pad(zm)+':'+pad(zs)+(ctx.tz<0?' (West of GMT)':' (East of GMT)'),
+   'Place:         '+ac(ctx.lon,'E','W')+', '+ac(ctx.lat,'N','S'),
+   '               '+ctx.place,
+   'Ayanamsa:      '+ad+'-'+pad(am)+'-'+as.toFixed(2).padStart(5,'0'),
+   'Tithi:         '+(ti<15?'Shukla ':'Krishna ')+(ti===29?'Amavasya':ti===14?'Purnima':TITHI[ti%15]),
+   'Nakshatra:     '+NAK[Math.floor(o.Moon.absDeg/(360/27))]);
+  return L.join('\n');}
+/* reads one birth-details form (prefix p) and calculates the chart: returns {err} or {text} */
+function birthRead(p){
+  const err=m=>({err:m}),v=id=>ID(p+id).value;
+  const dv=v('Date').split('-').map(Number),tv=(v('Time')||'').split(':').map(Number);
+  if(dv.length<3||!dv[0])return err('Pick the birth date.');if(tv.length<2||isNaN(tv[0]))return err('Enter the birth time (hh:mm:ss, 24-hour clock).');
+  const lat=parseCoord(v('Lat'),'N','S'),lon=parseCoord(v('Lon'),'E','W');
+  if(isNaN(lat)||isNaN(lon))return err('Search the place, or type the latitude and longitude.');
+  if(Math.abs(lat)>89||Math.abs(lon)>180)return err('Latitude must be within ±89° and longitude within ±180°.');
+  let tz=parseTz(v('Tz'));if(typeof tz==='number'&&isNaN(tz))return err('Time zone not understood. Examples: 5:30, -5, +8, or leave blank to follow the place.');
+  const sec=tv[2]||0;
+  if(tz===null){if(!BPS[p].iana)return err('Search the place so its time zone is found, or type the zone.');tz=offLocal(BPS[p].iana,dv[0],dv[1],dv[2],tv[0],tv[1],sec);if(tz==null)return err('Could not read the zone for that date.');}
+  const wall=Date.UTC(dv[0],dv[1]-1,dv[2],tv[0],tv[1],sec),ut=wall-tz*3600000;
+  const o=TE.computed(ut,lat,lon,{meanNode:EPH.meanNode,topo:EPH.topo});
+  const place=(v('Place')||'').trim()||('Lat '+lat.toFixed(2)+', Lon '+lon.toFixed(2));
+  return {text:birthText(o,{wall,ut,tz,lat,lon,place})};}
+function birthCalc(){
+  ID('bMsg').textContent='';const R=birthRead('b');if(R.err){ID('bMsg').textContent=R.err;return false;}
+  try{localStorage.setItem('nh_place',JSON.stringify({date:ID('bDate').value,time:ID('bTime').value,place:ID('bPlace').value,lat:ID('bLat').value,lon:ID('bLon').value,tz:ID('bTz').value,iana:BP.iana}));}catch(e){}
+  if(applyNatal(R.text)){close1('mInput');render();toast('Chart calculated');return true;}
+  ID('bMsg').textContent='Could not read the computed chart.';return false;}
+function birthClear(p){const ids=p==='b'?['Date','Time','Q','Place','Lat','Lon','Tz']:['Name','Raw','Date','Time','Q','Place','Lat','Lon','Tz'];
+  ids.forEach(k=>{const e=ID((k==='Name'||k==='Raw'?'f':p)+k);if(e)e.value='';});BPS[p].iana=null;ID(p+'Res').innerHTML='';ID(p+'Msg').textContent='';bTzNote(p);
+  if(p==='b'){try{localStorage.removeItem('nh_place');}catch(e){}}ID(p+'Date').focus();}
+function birthInit(){try{const p=JSON.parse(localStorage.getItem('nh_place')||'null');if(p){BP.iana=p.iana||null;ID('bPlace').value=p.place||'';ID('bLat').value=p.lat||'';ID('bLon').value=p.lon||'';ID('bTz').value=p.tz||'';ID('bDate').value=p.date||'';ID('bTime').value=p.time||'';}}catch(e){}}
+
+function applyNatal(txt){S.tempLag=null;S.namaSel=-1;const d=parseJHora(txt);if(!d.lag){toast('No Lagna found — check the paste');return false;}
+  S.natal=d;S.meta=d.meta;S.nv++;for(const k in _ps)delete _ps[k];S.baseLagna=d.lag.abs;S.baseMin=(d.meta.min!=null?d.meta.min:0);S.shift=0;S.rot=0;S.focus=1;return true;}
+function doGenerate(){if(applyNatal(document.getElementById('jhIn').value)){close1('mInput');render();toast('Chart generated');}}
+function doSample(){document.getElementById('jhIn').value=SAMPLE;if(applyNatal(SAMPLE)){['संदीप','राम'].forEach(n=>{document.getElementById('namaIn').value=n;addName();});S.focusName=0;close1('mInput');render();toast('Sample loaded');}}
+function openInput(){const t=document.getElementById('jhIn');t.value='';ID('bMsg').textContent='';ID('bRes').innerHTML='';setInMode(S.inMode||'paste');bTzNote('b');document.getElementById('mInput').classList.add('open');setTimeout(function(){(S.inMode==='birth'?ID('bDate'):t).focus();},30);}
+function openSettings(){document.getElementById('sTopo').value=EPH.topo?'1':'0';document.getElementById('sNode').value=EPH.meanNode?'1':'0';document.getElementById('sMeth').value=S.method;document.getElementById('sRasi').value=S.rasiLab;document.getElementById('sRate').value=S.rate;document.getElementById('sLab').value=S.signLabels?'on':'off';document.getElementById('sNeed').value=RULES.strictNeed;document.getElementById('sRange').value=RULES.range;document.getElementById('sSpan').value=RULES.span==null?'fixed':String(RULES.span);nsFill();document.getElementById('mSettings').classList.add('open');}
+function openHelp(){document.getElementById('helpBody').innerHTML=HELP+nsRulesHTML();document.getElementById('mHelp').classList.add('open');}
+function close1(id){document.getElementById(id).classList.remove('open');}
+
+const SAMPLE=`Body                    Longitude        Nakshatra Pada Rasi Navamsa
+
+Lagna                   25 Cp 02' 37.49" Dhan      1    Cp   Le
+Sun - MK                12 Ta 31' 23.79" Rohi      1    Ta   Ar
+Moon - BK               14 Cn 50' 38.06" Push      4    Cn   Sc
+Mars - PK                8 Vi 18' 11.83" UPha      4    Vi   Pi
+Mercury (R) - AmK       20 Ta 00' 45.43" Rohi      4    Ta   Cn
+Jupiter (R) - GK         8 Li 15' 00.54" Swat      1    Li   Sg
+Venus - DK               2 Ar 48' 05.66" Aswi      1    Ar   Ar
+Saturn (R) - AK         22 Vi 17' 27.04" Hast      4    Vi   Cn
+Rahu                    20 Ge 18' 33.32" Puna      1    Ge   Ar
+Ketu                    20 Sg 18' 33.32" PSha      3    Sg   Li
+
+Natal Chart
+
+Date:          May 27, 1982
+Time:          11:25:00 pm
+Time Zone:     5:30:00 (East of GMT)
+Place:         82 E 01' 00", 16 N 35' 00"
+               Amalapuram, India
+Ayanamsa:      23-37-27.12
+Nakshatra:     Pushyami (Sa)
+`;
+
+const HELP=`<p><b>Two columns.</b> Left is the chart — switch it to any of the 16 divisions (D1 · D9 · D27 · D60 up front, the rest after). Right is three tabs: Basic info, House cusps, and BTR.</p>
+<p><b>Names.</b> Add one or many Devanāgarī names; each shows its Kaṭapayādi rāśi. Click one to focus it — that rāśi becomes the single target everywhere.</p>
+<p><b>Colour carries five meanings.</b> <span style="color:var(--lag);font-weight:700">Blue</span> ring = the Lagna (current ascendant). Dashed ink ring = the target rāśi. <span style="color:var(--hit);font-weight:700">Green</span> = the Lagna has landed on the target (aligned). <span style="color:var(--pot);font-weight:700">Amber</span> = the Asc lord (1L) sits in the target. <span style="color:var(--rlx);font-weight:700">Violet</span> = a relaxed link (Relaxed mode only). Nothing else is coloured.</p>
+<p><b>BTR tab.</b> A time × division grid — each row a candidate minute, each column a division. Cells that match the target rāśi light <span style="color:var(--hit);font-weight:700">green</span>, so you scan down a column to find the time, or across a row to see which divisions agree. Tap a column header to open that chart on the left; tap a row to set the time; <i>snap D9/D27/D60</i> jumps straight to the target band. The blue row is the current time, the dotted one the original.</p>
+<p><b>Rule (BTR).</b> Strict: the name rāśi must hold the Asc (1H) or the Asc lord (1L); D9, D27 and D60 must tie together. Relaxed adds the other Asc (Varga ↔ D1) and any graha in the name rāśi that sits 1/5/9 from the Asc. The Asc toggle picks which Lagna defines 1H/1L (default: the divisional chart’s own). The top box gives the window nearest the recorded time, scanning only the recorded time’s Navāṁśa (D9) part and the previous and next one (adjustable in Settings); ◆ marks minutes where all three divisions tie. A research rule, not a classical one.</p>
+<p><b>Best nāma tab.</b> Opens first. It tries each of the 12 signs as the Lagna and reads it in the order an astrologer reads a chart, with every planet weighed by its functional nature (the lordship it gets from that Lagna): <b>1 · Body and mind</b> (the gate), <b>2 · Co-operation</b>, <b>3 · Each bhava</b>, lord first then house. Hover any mark, score or grade for a short plain explanation. The rule table below is generated from the live settings, so it always matches what the engine does. Tap the bhava pills to mark must-haves for a client. A Link tag is a bonus note, not scored. <i>Research rule, not classical.</i></p>
+<p><b>Centre sync.</b> The chart centre shows the three sieve dots (D9 · D27 · D60) — green when that division's Lagna is on target — and prints the rectified time once all three align.</p>
+<p><b>Why it works.</b> The ascendant moves ≈0.25°/min, so each divisional part lasts (30 ÷ D) ÷ 0.25 minutes — D60 resolves the time to ~2 minutes. Planets are held fixed (negligible drift in minutes); the name fixes the Lagna, so confirm against life events.</p>
+<p><b>New chart.</b> Two ways in. <i>Paste JHora</i> reads a chart you paste. <i>Birth details</i> takes the date, time and place and calculates the chart here: Lahiri ayanamsa, nine grahas and the Lagna from the built-in ephemeris (Moon from the birth place, true Rahu; both can be changed in Settings). Place search uses Open-Meteo online, with a built-in city list as fallback; the time zone follows the place and its old summer-time rules unless you type one. Imports: nothing is needed. Computes: grahas, Lagna, ayanamsa, tithi and nakshatra. A calculated chart is read exactly like a pasted one.</p>
+<h4 style="margin:14px 0 4px">How the math works (to recall later)</h4>
+<details open><summary><b>1 · Name to sign</b> <i>(classical Kaṭapayādi, applied to names as a research rule)</i></summary>
+<p>Each consonant of the Devanāgarī name gives a digit (ka=1 … ña=0, ṭa=1 … na=0, pa=1 … ma=5, ya=1 … ha=8). Read the name from the last letter backwards, a dead consonant (with virāma) is skipped, and the digits are added. Sum ÷ 12: the remainder is the name rāśi (sum 12 = Pisces). <i>Plain: the name is turned into a number, and the number into a sign.</i></p></details>
+<details><summary><b>2 · How a chart is calculated from birth details</b> <i>(standard astronomy, as in JHora)</i></summary>
+<p><b>Time.</b> Local clock − time zone = universal time. The zone is taken from the place for that exact date (so old summer-time and war-time rules are right), or the zone you type.<br>
+<b>Planets.</b> Sun, Moon, Mercury to Saturn are placed from their orbits, the Moon from the full lunar series and seen from the birth place (topocentric; geocentric is a Settings option). Rahu is the true node (mean node is an option), Ketu is 180° away. A planet is retrograde when its longitude is smaller a day later.<br>
+<b>Sidereal.</b> Tropical longitude − Lahiri ayanamsa (about 23.85° in 2000, growing ≈0.0140° a year). Sign = longitude ÷ 30.<br>
+<b>Lagna.</b> Sidereal time at the place gives the local sky angle (RAMC). Asc = atan2(cos RAMC, −(sin RAMC · cos ε + tan lat · sin ε)), ε = tilt of the earth's axis, then minus the ayanamsa.<br>
+<b>Tithi</b> = (Moon − Sun) ÷ 12°, <b>nakshatra</b> = Moon ÷ 13°20′. The result is written as JHora-style text and read by the same reader as a paste. Checked against two JHora charts: planets within about 0.01°.</p></details>
+<details><summary><b>3 · Best nāma: how a sign is scored</b> <i>(research rule, not classical)</i></summary>
+<p>Every sign is tried as a temporary Lagna. Planets stay where the chart has them; only the houses are renumbered. For each bhava X (1…12) the engine reads two views and blends them:<br>
+<b>Lord view (60%)</b>: where the bhava lord sits, and who is 1/5/9, 4/7/10 or 6/8/12 away from the lord. <b>House view (40%)</b>: the same around the bhava sign itself.<br>
+Help = planets 1/5/9 away (trine). Squares 4/7/10 help at half strength, and only when no trine helps. Pressure = planets 6/8/12 away. The lord's own spot counts as 1.5 planets. A planet in the lord's own sign is read by degree: behind the lord (lower degree) presses, ahead of it helps.<br>
+<b>Functional nature</b> (from that Lagna): lord of 1/5/9 = benefic, lord of 3/6/8/12 = malefic (benefic wins), else average. A malefic presser counts ×1.33 and a benefic ×0.67; a malefic helper counts ×0.75.<br>
+<b>Strength of a view</b> = (help + 0.6) ÷ (help + pressure × mode weight + 1.2). The bhava strength is the 60/40 blend, 0 to 1.<br>
+<b>Co-operation</b>: lord pairs (1&amp;10, 1&amp;5, 1&amp;2, 1&amp;6, 5&amp;10, 2&amp;10, 5&amp;2) are valued by distance: together or trine +1, square +0.5, 2/12 apart −0.5, 6/8 apart −1; weighted and put on 0 to 1.<br>
+<b>Score /100</b> = 100 × [ (1 − share) × importance-weighted bhava strength + share × co-operation ]. Share is 25% (15% in Relaxed). Importance of bhavas 1…12 is in Settings (the 1st counts most). Grades A/B/C/D at 75/60/45.</p>
+<p><i>Plain: a sign is strong when the lords of the things you care about are supported and not pressed, and when those lords get on with each other.</i></p></details>
+<details><summary><b>4 · The gate, the strongest-lagna checks and the ranking</b> <i>(research rule; the checks come from SantanaHora)</i></summary>
+<p><b>Step 1, body and mind.</b> Planets 6/8/12 from the Asc and from the Asc lord are counted with their functional weight. Reaching the mode's limit (2 Ideal, 3 Moderate) means the sign exits at Step 1. Also an exit: a 6/8/12 lord in the Asc beyond the mode's allowance, the Asc lord with a node, too many planets in 6/8/12 from the Asc, a node in the Asc that is opposed, or a node in the Asc where the mode says fail.<br>
+<b>Strongest-lagna checks.</b> (a) <i>Pillars</i>: the 1st lord (mind) and 4th lord (heart) are compared with every other bhava lord, good when together, trine or square. A bhava needs both pillars good in Ideal, one in Moderate, none in Relaxed. (b) <i>Double malefics</i>: two or more lords of 6/8/12 in the bhava, with its lord, or aspecting its lord fail it. Aspects: every graha sees the 7th; Mars also 4/8, Jupiter 5/9, Saturn 3/10, counted from the graha. (c) The Asc lord in 6/8/12 from the Asc exits the sign. A bhava that fails these also fails as a must-have and lowers the ladder rung.<br>
+<b>Ladder rung.</b> Bhavas are let go in this order: 12, 6, 3, 11, 10, 7, 2, 8, 9, 5, 4 (the 1st never). The rung is the largest count of bhavas still good after letting go the first few. It only separates signs that are level.<br>
+<b>Ranking order.</b> Passing signs first, then not exited, then score bucket, then three tie-breakers (fewer planets 6/8/12 from the Asc lord; the Asc lord's own ruler not in 6/8/12; no node with the Asc lord), then family match (when family charts are added), then ladder rung, then score. A sign that fails a "must pass" family member moves down within its group, after the exit check. The live rule table above lists every number for the three modes.</p></details>
+<details><summary><b>5 · Name tie, temporary Lagna and chart order</b></summary>
+<p><b>Name tie</b> (flagged, not scored): the name sign is the birth Asc (1H), holds the Asc lord (1L), is aspected by or conjoined with them, or is tied through the dispositor; rāśi aspects are used here. <b>Temporary Lagna</b>: click a sign in the list or on the chart and the houses are renumbered from it (blue fill); the planets do not move. <b>Chart order</b>: inside a box, planets run by degree, smallest to largest in R1 to R8 (Aries to Scorpio) and largest to smallest in R9 to R12.</p></details>
+<details><summary><b>6 · Family match</b> <i>(research rule, from SantanaHora)</i></summary>
+<p>Add family charts with <b>Family ▸</b> in Best nāma (paste a JHora chart, or give the birth date, time and place). Each sign is tried as the baby's lagna. <b>Sign tests:</b> the baby's lagna against the person's lagna, the baby's 1st-lord sign against theirs, optionally Moon against Moon; a pair fails when one sits 6/8/12 from the other (both ways, or one way). <b>Area match:</b> for each of the 12 areas, the baby's lord of that area against the person's lord of the same area; the areas the ladder keeps longest weigh most. <b>Match /100</b> = average of the sign tests and the area match, each person scored, then averaged. <i>Plain: the baby's sign should not clash with the mother's or father's.</i> A person marked <i>must pass</i> pushes failing signs down; otherwise the family match only separates signs that are level.</p></details>
+<p><b>Scheme.</b> Cyclic by default; D9 and D27 are identical in both schemes — only D60 differs. House cusps: Rāśi / Equal need only the Lagna; Sripati / Placidus read the latitude.</p>`;
+
+/* ===================== init ===================== */
+(function(){const t=document.createElement('div');t.id='ntip';document.body.appendChild(t);
+  const mv=e=>{const w=t.offsetWidth,h=t.offsetHeight;let x=e.clientX+14,y=e.clientY+16;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+h>innerHeight-8)y=e.clientY-h-14;t.style.left=Math.max(6,x)+'px';t.style.top=Math.max(6,y)+'px';};
+  document.addEventListener('mouseover',e=>{const el=e.target.closest&&e.target.closest('[data-nt]');if(!el){t.style.display='none';return;}const v=el.getAttribute('data-nt');if(!v)return;t.innerHTML=/<[a-z]/i.test(v)?v:v.replace(/\n/g,'<br>');t.style.display='block';mv(e);});
+  document.addEventListener('mousemove',e=>{if(t.style.display==='block')mv(e);});
+  document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('[data-nt]')))t.style.display='none';});
+})();
+doSample();showTab('nama');
+</script>
+</body>
+</html>
