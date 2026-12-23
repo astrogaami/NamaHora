@@ -357,6 +357,10 @@ body:not([data-tab="btr"]) .legend,body:not([data-tab="btr"]) #ruleSeg{display:n
 .nsall th.bh{text-align:center;padding:5px 2px;width:22px}.nsall th.bh.core{color:var(--ink)}.nsall td{padding:5px 3px}.nsall td span[title]{cursor:help;display:inline-block;min-width:14px;text-align:center}
 .amb{color:var(--pot);font-weight:700}
 
+#trbox{display:none;position:fixed;z-index:90;min-width:220px;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 10px 30px rgba(20,24,30,.18);padding:4px;font-size:13px}
+#trbox button{display:flex;width:100%;justify-content:space-between;gap:16px;font:inherit;border:0;background:none;border-radius:6px;padding:4px 9px;cursor:pointer;color:var(--ink);text-align:left}
+#trbox button.on,#trbox button:hover{background:var(--lag-bg)}#trbox span{color:var(--mut);font-size:11px;font-weight:700}
+#trbox .trn{font-size:10.5px;color:var(--mut);padding:4px 9px 2px;border-top:1px solid var(--line2);max-width:280px}
 #ntip{display:none;position:fixed;z-index:80;max-width:290px;background:#1f2530;color:#f3f4f7;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5;box-shadow:0 6px 18px rgba(0,0,0,.25);pointer-events:none}
 #ntip div{margin:1px 0}#ntip .th{font-weight:800;font-size:12.5px;margin-bottom:3px}#ntip .tg{color:#7fe0a0}#ntip .tr{color:#ff9d99}#ntip .tm{color:#b9c0cf;font-size:11.5px}
 .nrulesbox{margin:0 0 10px}.nrulesbox summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--mut)}.nrulesbox[open] summary{margin-bottom:6px}
@@ -394,7 +398,7 @@ body[data-tab=nama] #sgrid .cell{cursor:pointer}
       <button class="tab" id="tabNama" onclick="showTab('nama')" title="Which name sign gives this chart the strongest start">Best nāma</button>
     </div>
     <i class="vdiv"></i>
-    <input class="namein" id="namaIn" placeholder="Name(s) in Devanāgarī, comma separated — e.g. राम, श्याम" title="Add a name, then click it to focus: its rāśi becomes the target for BTR" onkeydown="if(event.key==='Enter'){event.preventDefault();addName();}">
+    <input class="namein" id="namaIn" placeholder="Name (English or Hindi) or phone number — e.g. sandeep, 98480 12345" autocomplete="off" spellcheck="false" title="Add a name, then click it to focus: its rāśi becomes the target for BTR" oninput="trInput()" onkeydown="trKey(event)" onblur="trBlur()">
     <button class="btn sm" onclick="addName()">Add</button>
     <div class="nchips" id="nchips"></div>
     <span class="nhint" id="nhint"></span>
@@ -494,6 +498,8 @@ body[data-tab=nama] #sgrid .cell{cursor:pointer}
       <td><select id="sTopo" onchange="EPH.topo=this.value==='1'"><option value="1">Topocentric</option><option value="0">Geocentric</option></select></td></tr>
     <tr><td><b>Rahu / Ketu</b><div class="note">True node (JHora default) or mean node, for calculated charts.</div></td>
       <td><select id="sNode" onchange="EPH.meanNode=this.value==='1'"><option value="0">True node</option><option value="1">Mean node</option></select></td></tr>
+    <tr><td><b>Name typing</b><div class="note">English → Hindi. Online sends the typed name to Google Input Tools (free, unofficial, no key) and falls back to the built-in script.</div></td>
+      <td><select id="sTr" onchange="TRANSLIT.mode=this.value;trClose()"><option value="online">Online, then built-in</option><option value="offline">Built-in only</option><option value="off">Off</option></select></td></tr>
     <tr><td><b>Sign labels in chart</b><div class="note">Positions are fixed in the South-Indian grid.</div></td>
       <td><select id="sLab" onchange="S.signLabels=(this.value==='on');render()"><option value="off">Hidden</option><option value="on">Shown</option></select></td></tr>
     <tr><td><b>Strict needs</b><div class="note">Name rāśi ties to 1H or 1L (Either), or to both at once.</div></td>
@@ -623,9 +629,13 @@ const KP_VIRAMA='\u094D';
 const kpIsVowel=ch=>/[\u0900-\u0902\u0904-\u0914\u093A-\u094C\u094E-\u0954\u0960-\u0963\u0972-\u097A]/.test(ch);
 function kpGraphemes(w){if(typeof Intl==='undefined'||!Intl.Segmenter)return [...w];return [...new Intl.Segmenter('hi',{granularity:'grapheme'}).segment(w)].map(x=>x.segment);}
 function kpTrace(word){var segs=kpGraphemes(word),tr=[];for(var i=segs.length-1;i>=0;i--){var chars=[...segs[i]],cand=[];for(var j=0;j<chars.length;j++){var ch=chars[j];if(KP_MAP[ch]!==undefined)cand.push({ch,dead:(chars[j+1]||'')===KP_VIRAMA,digit:KP_MAP[ch]});}var act=cand.filter(c=>!c.dead).pop()||cand[cand.length-1]||null;if(act)tr.push({digit:act.digit});else if(cand.length===0&&chars.some(kpIsVowel))tr.push({digit:0});}return tr;}
-function kpProcess(name){var w=(name||'').trim();if(!w)return null;var isNum=/^\d+$/.test(w),tr,digits,sig;
+/* Phone / plain numbers: spaces, dashes, dots and brackets are ignored; a leading +91 / 0091 country code on a 12-digit Indian number is dropped (KP_NUM). The digit sum then goes through the same rule as a name (Σ → rāśi). */
+const KP_NUM={dropCC:['91'],ccLen:12};
+function kpNum(v){var t=String(v||'').trim();if(!/^[+(]?\d[\d\s().\-\u2010-\u2013]*$/.test(t))return null;var d=t.replace(/\D/g,''),pl=/^(\+|00)/.test(t);if(pl)d=d.replace(/^00/,'');
+  KP_NUM.dropCC.forEach(function(cc){if((pl||d.length===KP_NUM.ccLen)&&d.indexOf(cc)===0&&d.length===KP_NUM.ccLen)d=d.slice(cc.length);});return d||null;}
+function kpProcess(name){var w=(name||'').trim();if(!w)return null;var nm=kpNum(w),isNum=nm!==null,tr,digits,sig;if(isNum)w=nm;
   if(isNum){digits=w;sig=[...w].reduce((a,d)=>a+ +d,0);}
-  else{tr=kpTrace(w);digits=tr.map(t=>t.digit).join('');sig=tr.reduce((a,t)=>a+t.digit,0);}
+  else{tr=kpTrace(w);if(!tr.length)return null;digits=tr.map(t=>t.digit).join('');sig=tr.reduce((a,t)=>a+t.digit,0);}
   return {raw:w,digits,sigma:sig,rashi:((sig%12)+11)%12,nak:sig%27};}
 
 /* ============ parse JHora (unchanged engine) ============ */
@@ -1306,6 +1316,9 @@ function snapTo(d){const tb=targetBand(d,targetRashi());if(!tb){toast('No target
 function showTab(t){S.tab=t;document.body.dataset.tab=t;['basic','cusps','btr','nama'].forEach(k=>{document.getElementById('tab'+k[0].toUpperCase()+k.slice(1)).classList.toggle('on',t===k);document.getElementById('pane'+k[0].toUpperCase()+k.slice(1)).style.display=t===k?'':'none';});render();}
 
 function addName(){const el=document.getElementById('namaIn'),parts=el.value.split(/[,;،、\n]+/).map(x=>x.trim()).filter(Boolean);if(!parts.length)return;
+  if(parts.some(x=>/[A-Za-z]/.test(x))){   /* Kaṭapayādi needs Devanāgarī: offer spellings instead of reading Latin as Σ0 */
+    if(TRANSLIT.mode==='off')toast('Type the name in Devanāgarī');else{el.focus();trSuggest();}return;}
+  trClose();
   const bad=[];let first=-1,n=0;
   parts.forEach(v=>{const r=kpProcess(v);if(!r){bad.push(v);return;}if(S.names.some(x=>x.raw===r.raw))return;
     S.names.push({raw:r.raw,rashi:r.rashi,sigma:r.sigma,digits:r.digits||'—'});if(first<0)first=S.names.length-1;n++;});
@@ -1314,6 +1327,80 @@ function addName(){const el=document.getElementById('namaIn'),parts=el.value.spl
   render();}
 function focusName(i){S.focusName=(S.focusName===i?-1:i);render();}
 function removeName(i){S.names.splice(i,1);if(S.focusName===i)S.focusName=S.names.length?0:-1;else if(S.focusName>i)S.focusName--;render();}
+
+/* ============ English → Devanāgarī for the name box. Imports: online suggestions (optional). Computes: built-in phonetic spelling and each option's rāśi. ============ */
+const TRANSLIT={
+  mode:'online',                 /* online | offline | off */
+  url:'https://inputtools.google.com/request?itc=hi-t-i0-und&cp=0&cs=1&ie=utf-8&oe=utf-8&app=namahora',
+  num:5, delay:250, timeout:2500,
+  /* built-in scheme. Capital T Th D Dh N Sh inside a word (or .t .d .n at the start) = ट ठ ड ढ ण ष */
+  cons:{'ksh':'क्ष','chh':'छ','.th':'ठ','.dh':'ढ','.sh':'ष','kh':'ख','gh':'घ','ch':'च','jh':'झ','Th':'ठ','Dh':'ढ','th':'थ','dh':'ध','ph':'फ','bh':'भ','Sh':'ष','sh':'श','gy':'ज्ञ','.t':'ट','.d':'ड','.n':'ण',
+    'T':'ट','D':'ड','N':'ण','k':'क','g':'ग','c':'क','j':'ज','t':'त','d':'द','n':'न','p':'प','b':'ब','m':'म','y':'य','r':'र','l':'ल','v':'व','w':'व','s':'स','h':'ह','f':'फ','q':'क','z':'ज़','x':'क्ष'},
+  /* vowel: [independent, mātrā] */
+  vow:{'aa':['आ','ा'],'ai':['ऐ','ै'],'au':['औ','ौ'],'ee':['ई','ी'],'ii':['ई','ी'],'oo':['ऊ','ू'],'uu':['ऊ','ू'],'ri^':['ऋ','ृ'],'a':['अ',''],'i':['इ','ि'],'u':['उ','ु'],'e':['ए','े'],'o':['ओ','ो']},
+  retro:{'त':'ट','थ':'ठ','द':'ड','ध':'ढ','न':'ण','श':'ष'}   /* alternates offered by the built-in script: they change the sign */
+};
+function trLocal(word){
+  let w=word===word.toUpperCase()?word.toLowerCase():word;
+  w=w.charAt(0).toLowerCase()+w.slice(1);                       /* a name's first capital is not a retroflex */
+  const keys=o=>Object.keys(o).sort((a,b)=>b.length-a.length),CK=keys(TRANSLIT.cons),VK=keys(TRANSLIT.vow);
+  const find=(K,i)=>K.find(k=>w.startsWith(k,i))||K.find(k=>k===k.toLowerCase()&&w.substr(i,k.length).toLowerCase()===k);
+  const t=[];
+  for(let i=0;i<w.length;){
+    const c=find(CK,i);if(c){t.push({c:TRANSLIT.cons[c],k:c});i+=c.length;continue;}
+    const v=find(VK,i);if(v){t.push({v:TRANSLIT.vow[v],k:v});i+=v.length;continue;}
+    i++;}
+  let out='';
+  t.forEach((x,i)=>{const prev=t[i-1],next=t[i+1];
+    if(x.v){out+=prev&&prev.c?x.v[1]:x.v[0];return;}
+    if((x.c==='न'||x.c==='म')&&prev&&prev.v&&next&&next.c&&(x.c==='न'?/^[कखगघचछजझटठडढतथदध]/:/^[पफबभ]/).test(next.c)){out+='ं';return;}
+    out+=x.c+(next&&next.c?'\u094D':'');});
+  return out.replace(/श्न/g,'ष्ण');                              /* krishna, vishnu */
+}
+function trLocalList(word){
+  const base=trLocal(word),out=[base],add=x=>{if(x&&!out.includes(x))out.push(x);};
+  if(/[^a]a$/i.test(word)&&KP_MAP[base.slice(-1)]!==undefined)add(base+'ा');
+  [...base].forEach((ch,i)=>{if(TRANSLIT.retro[ch])add(base.slice(0,i)+TRANSLIT.retro[ch]+base.slice(i+1));});
+  return out.slice(0,TRANSLIT.num);
+}
+const trCache={};
+async function trOnline(word){
+  if(trCache[word])return trCache[word];
+  const c=new AbortController(),tm=setTimeout(()=>c.abort(),TRANSLIT.timeout);
+  try{const r=await fetch(TRANSLIT.url+'&num='+TRANSLIT.num+'&text='+encodeURIComponent(word.toLowerCase()),{signal:c.signal}),j=await r.json();
+    const a=j[0]==='SUCCESS'?j[1][0][1].filter(x=>/[\u0900-\u097F]/.test(x)&&!/[A-Za-z]/.test(x)):[];
+    if(!a.length)return null;return (trCache[word]=a);
+  }catch(e){return null;}finally{clearTimeout(tm);}
+}
+const TR={list:[],sel:0,word:'',seq:0,t:0,pick:false};
+const trWord=()=>(document.getElementById('namaIn').value.match(/[A-Za-z.]*[A-Za-z][A-Za-z.]*/)||[''])[0];
+function trClose(){TR.seq++;clearTimeout(TR.t);TR.list=[];TR.word='';TR.pick=false;const b=document.getElementById('trbox');if(b)b.style.display='none';}
+function trBlur(){setTimeout(()=>{if(document.activeElement.id!=='namaIn')trClose();},150);}
+function trInput(){clearTimeout(TR.t);if(TRANSLIT.mode==='off'||!trWord()){trClose();return;}TR.t=setTimeout(trSuggest,TRANSLIT.delay);}
+async function trSuggest(){
+  clearTimeout(TR.t);const word=trWord();if(!word){trClose();return;}
+  const seq=++TR.seq,on=TRANSLIT.mode==='online'?await trOnline(word.replace(/\./g,'')):null;
+  if(seq!==TR.seq||word!==trWord())return;
+  TR.word=word;TR.sel=0;TR.list=on&&!word.includes('.')?on:trLocalList(word);
+  trDraw(on&&!word.includes('.')?'Google suggestions':'Built-in spelling'+(TRANSLIT.mode==='online'&&!on?' (online not reachable)':'')+'. Check the consonants: add “a” to keep one full (ramakumar); .t .d .n give ट ड ण.');
+}
+function trDraw(note){
+  let b=document.getElementById('trbox');if(!b){b=document.createElement('div');b.id='trbox';document.body.appendChild(b);b.addEventListener('mousedown',e=>e.preventDefault());}
+  b.innerHTML=TR.list.map((x,i)=>{const r=kpProcess(x);return '<button type="button" class="'+(i===TR.sel?'on':'')+'" onclick="trPick('+i+')"><b>'+esc(x)+'</b><span>'+sgl(r.rashi)+' · Σ'+r.sigma+'</span></button>';}).join('')+'<div class="trn">'+esc(note)+'</div>';
+  const r=document.getElementById('namaIn').getBoundingClientRect();b.style.left=r.left+'px';b.style.top=(r.bottom+4)+'px';b.style.display='block';
+}
+function trPick(i){
+  const el=document.getElementById('namaIn'),x=TR.list[i],word=TR.word;if(!x||!word)return;
+  el.value=el.value.replace(word,x);trClose();addName();      /* addName re-opens the list if another English name is left */
+}
+function trKey(e){
+  if(e.isComposing)return;
+  const open=TR.list.length&&TR.word===trWord();
+  if(open&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();TR.sel=(TR.sel+(e.key==='ArrowDown'?1:-1)+TR.list.length)%TR.list.length;
+    document.querySelectorAll('#trbox button').forEach((b,i)=>b.classList.toggle('on',i===TR.sel));}
+  else if(e.key==='Enter'){e.preventDefault();if(open)trPick(TR.sel);else addName();}
+  else if(e.key==='Escape')trClose();
+}
 
 /* ===================== input ===================== */
 
@@ -1529,7 +1616,7 @@ function applyNatal(txt){S.tempLag=null;S.namaSel=-1;const d=parseJHora(txt);if(
 function doGenerate(){if(applyNatal(document.getElementById('jhIn').value)){close1('mInput');render();toast('Chart generated');}}
 function doSample(){document.getElementById('jhIn').value=SAMPLE;if(applyNatal(SAMPLE)){['संदीप','राम'].forEach(n=>{document.getElementById('namaIn').value=n;addName();});S.focusName=0;close1('mInput');render();toast('Sample loaded');}}
 function openInput(){const t=document.getElementById('jhIn');t.value='';ID('bMsg').textContent='';ID('bRes').innerHTML='';setInMode(S.inMode||'paste');bTzNote('b');document.getElementById('mInput').classList.add('open');setTimeout(function(){(S.inMode==='birth'?ID('bDate'):t).focus();},30);}
-function openSettings(){document.getElementById('sTopo').value=EPH.topo?'1':'0';document.getElementById('sNode').value=EPH.meanNode?'1':'0';document.getElementById('sMeth').value=S.method;document.getElementById('sRasi').value=S.rasiLab;document.getElementById('sRate').value=S.rate;document.getElementById('sLab').value=S.signLabels?'on':'off';document.getElementById('sNeed').value=RULES.strictNeed;document.getElementById('sRange').value=RULES.range;document.getElementById('sSpan').value=RULES.span==null?'fixed':String(RULES.span);nsFill();document.getElementById('mSettings').classList.add('open');}
+function openSettings(){document.getElementById('sTr').value=TRANSLIT.mode;document.getElementById('sTopo').value=EPH.topo?'1':'0';document.getElementById('sNode').value=EPH.meanNode?'1':'0';document.getElementById('sMeth').value=S.method;document.getElementById('sRasi').value=S.rasiLab;document.getElementById('sRate').value=S.rate;document.getElementById('sLab').value=S.signLabels?'on':'off';document.getElementById('sNeed').value=RULES.strictNeed;document.getElementById('sRange').value=RULES.range;document.getElementById('sSpan').value=RULES.span==null?'fixed':String(RULES.span);nsFill();document.getElementById('mSettings').classList.add('open');}
 function openHelp(){document.getElementById('helpBody').innerHTML=HELP+nsRulesHTML();document.getElementById('mHelp').classList.add('open');}
 function close1(id){document.getElementById(id).classList.remove('open');}
 
@@ -1559,6 +1646,7 @@ Nakshatra:     Pushyami (Sa)
 
 const HELP=`<p><b>Two columns.</b> Left is the chart — switch it to any of the 16 divisions (D1 · D9 · D27 · D60 up front, the rest after). Right is three tabs: Basic info, House cusps, and BTR.</p>
 <p><b>Names.</b> Add one or many Devanāgarī names; each shows its Kaṭapayādi rāśi. Click one to focus it — that rāśi becomes the single target everywhere.</p>
+<p><b>Typing in English.</b> Type a name in English and pick the Hindi spelling from the list (↑ ↓ then Enter). Each option shows its rāśi, because the spelling can change the sign (त / ट, द / ड, न / ण, a half or full consonant). Online suggestions come from Google Input Tools; without internet a built-in phonetic script is used. Change this under Settings → Name typing.</p>
 <p><b>Colour carries five meanings.</b> <span style="color:var(--lag);font-weight:700">Blue</span> ring = the Lagna (current ascendant). Dashed ink ring = the target rāśi. <span style="color:var(--hit);font-weight:700">Green</span> = the Lagna has landed on the target (aligned). <span style="color:var(--pot);font-weight:700">Amber</span> = the Asc lord (1L) sits in the target. <span style="color:var(--rlx);font-weight:700">Violet</span> = a relaxed link (Relaxed mode only). Nothing else is coloured.</p>
 <p><b>BTR tab.</b> A time × division grid — each row a candidate minute, each column a division. Cells that match the target rāśi light <span style="color:var(--hit);font-weight:700">green</span>, so you scan down a column to find the time, or across a row to see which divisions agree. Tap a column header to open that chart on the left; tap a row to set the time; <i>snap D9/D27/D60</i> jumps straight to the target band. The blue row is the current time, the dotted one the original.</p>
 <p><b>Rule (BTR).</b> Strict: the name rāśi must hold the Asc (1H) or the Asc lord (1L); D9, D27 and D60 must tie together. Relaxed adds the other Asc (Varga ↔ D1) and any graha in the name rāśi that sits 1/5/9 from the Asc. The Asc toggle picks which Lagna defines 1H/1L (default: the divisional chart’s own). The top box gives the window nearest the recorded time, scanning only the recorded time’s Navāṁśa (D9) part and the previous and next one (adjustable in Settings); ◆ marks minutes where all three divisions tie. A research rule, not a classical one.</p>
